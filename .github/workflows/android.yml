@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,3 +27,13 @@ jobs:
         with:
           name: castle-school-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Put the test APK on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk castle-school-test.apk
+          gh release delete test-build --yes --cleanup-tag || true
+          gh release create test-build castle-school-test.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Castle School test build" \
+            --notes "Latest test build from commit $GITHUB_SHA. Tap castle-school-test.apk below to download it on your Android phone."
