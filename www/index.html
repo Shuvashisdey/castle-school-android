@@ -109,7 +109,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 /* games */
 .game{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:stretch;min-height:0}
 .cast{display:flex;flex-direction:column;justify-content:center;gap:14px;align-items:center}
-.cast .av{width:clamp(78px,17vmin,160px)}
+.cast .av{width:clamp(78px,17vmin,160px)}.cast .babies{display:flex;gap:4px;align-items:flex-end;justify-content:center}.cast .babies .av{width:clamp(56px,11vmin,112px);opacity:.85}.cast .babies .av.on{width:clamp(70px,14vmin,140px);opacity:1}.hero .hbabies{display:flex;align-items:flex-end;gap:2px}.hero .hbabies .av{width:clamp(70px,15vmin,160px)}
 @media (orientation:portrait){.game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.cast{flex-direction:row}.cast .av{width:clamp(78px,22vw,140px)}}
 .board{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.5vmin,22px);background:#ffffffa6;border-radius:34px;padding:14px;min-height:0;overflow:hidden}
 .board.snow{background:linear-gradient(#d8eeff,#fff) ;box-shadow:inset 0 -26px 0 #fff;padding-top:clamp(90px,21vmin,170px)}
@@ -179,7 +179,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .start{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;background:var(--bg) radial-gradient(circle,#fff8 0 7px,transparent 8px) 0 0/48px 48px}
 .start h1{margin:0;font:800 clamp(32px,7vmin,54px)/1.05 "Baloo 2",sans-serif;color:var(--plum)}
 .startcast{display:flex;gap:20px;align-items:flex-end}
-.startcast .av{width:clamp(110px,24vmin,200px)}
+.startcast .av{width:clamp(110px,24vmin,200px)}.startcast .av[data-who="doll2"]{width:clamp(80px,17vmin,150px)}
 .play{display:flex;align-items:center;gap:14px;background:var(--pink);color:#fff;font:800 clamp(30px,6vmin,46px)/1 "Baloo 2",sans-serif;padding:20px 46px;border-radius:60px;box-shadow:0 9px 0 #c2236a;animation:pulse 1.4s ease-in-out infinite}
 
 /* night */
@@ -192,11 +192,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .bed{position:relative;width:clamp(230px,50vmin,420px);aspect-ratio:1.7;background:#7d49e8;border-radius:28px 28px 10px 10px}
 .bed::before{content:"";position:absolute;left:6%;top:8%;width:42%;height:30%;background:#fff;border-radius:40px}
 .bed .av{position:absolute;width:42%;left:6%;top:-46%}
+.bed .av.b2{left:50%;width:38%;top:-38%}
 .bed .av.drowsy{transform-origin:50% 90%;animation:drowse 4.2s ease-in-out infinite}
+.bed .av.b2.drowsy{animation-delay:1.6s}
 .av.drowsy .eyes{animation:droop 4.2s ease-in-out infinite}
 @keyframes drowse{0%,30%,100%{transform:rotate(0)}45%{transform:rotate(-7deg) translateY(3%)}58%{transform:rotate(-11deg) translateY(5%)}66%{transform:rotate(1deg)}75%{transform:rotate(0)}}
 @keyframes droop{0%,25%,85%,100%{transform:scaleY(.55)}50%,70%{transform:scaleY(.12)}}
 .bed .av.asleep{transform-origin:50% 90%;transform:rotate(-16deg) translateY(12%);filter:brightness(.82);transition:transform 2.5s ease,filter 2.5s ease}
+.bed .av.b2.asleep{transform:rotate(14deg) translateY(14%)}
 .bed .av.asleep img.pose,.bed .av.asleep svg{animation:snooze 5s ease-in-out infinite}
 @keyframes snooze{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.97) translateY(1.5%)}}
 .blanket{transition:height 2.5s ease}
@@ -279,13 +282,13 @@ const LS = {
   set(k, v) { try { localStorage.setItem('cs_' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem('cs_' + k); } catch (e) {} }
 };
-const DEF = { kid: 'Sunny', doll: 'Mini', mom: 'Mommy', minutes: 15, voice: '', rate: 0.9, dollVoice: '', dollPitch: 1.65, kidPitch: 1.38 };
+const DEF = { kid: 'Sunny', doll: 'Mini', doll2: 'Leo', two: true, mom: 'Mommy', minutes: 15, voice: '', rate: 0.9, dollVoice: '', dollPitch: 1.65, kidPitch: 1.38 };
 const set = Object.assign({}, DEF, LS.get('settings', {}));
 const saveSet = () => LS.set('settings', set);
 let stars = LS.get('stars', 0), letterIdx = LS.get('letter', 0), countMax = LS.get('countMax', 5);
 let locked = LS.get('locked', false);
 if (locked && LS.get('lockedDay', '') !== new Date().toDateString()) { locked = false; LS.set('locked', false); }
-const photos = { kid: LS.get('photo_kid', null), doll: LS.get('photo_doll', null) };
+const photos = { kid: LS.get('photo_kid', null), doll: LS.get('photo_doll', null), doll2: null };
 
 /* ---------- content ---------- */
 const L = [
@@ -358,7 +361,7 @@ function pickVoice(who) {
     for (const p of male) { const v = us.find(v => v.name.includes(p)) || en.find(v => v.name.includes(p) && !/Fred|Albert|Bad|Bells|Bubbles|Cellos|Good|Jester|Organ|Trinoids|Whisper|Zarvox|Junior|Ralph/.test(v.name)); if (v) return v; }
   }
   if (who === 'doll' && set.dollVoice) { const v = voices.find(v => v.name === set.dollVoice); if (v) return v; }
-  if (who === 'doll' && !set.voice) {
+  if ((who === 'doll' && !set.voice) || who === 'doll2') {
     const us = voices.filter(v => /^en[-_]us/i.test(v.lang) && !isAna(v));
     /* toy voice: plain voices take a high pitch cleanly, so try them first */
     for (const p of ['Google US English', 'Samantha', 'Zira', 'Allison', 'Ava', 'Jenny', 'Aria']) { const v = us.find(v => v.name.includes(p) && !/Natural|Online|Neural/.test(v.name)) || us.find(v => v.name.includes(p)); if (v) return v; }
@@ -373,6 +376,7 @@ let scene = 0;
 function mark(who, on) { document.querySelectorAll('.av[data-who="' + who + '"]').forEach(e => e.classList.toggle('talk', on)); }
 function say(text, who) {
   who = who || 'kid';
+  if (who === 'doll') who = pupil;
   return new Promise(res => {
     let fin = false;
     const done = () => { if (fin) return; fin = true; mark(who, false); res(); };
@@ -386,8 +390,8 @@ function say(text, who) {
       let rate, pitch;
       if (who === 'santa') { const male = !!v && /Guy|Christopher|Andrew|Brian|Davis|Eric|Roger|Steffan|Tony|Jason|Aaron|Evan|Tom|Alex|Daniel|Male/.test(v.name); rate = Math.max(0.6, set.rate * 0.88); pitch = male ? 0.9 : 0.75; }
       else {
-        rate = who === 'doll' ? Math.min(1.2, set.rate * 1.1) : who === 'kid' ? Math.max(0.6, set.rate * (ana ? 0.9 : 0.95)) : set.rate;
-        pitch = who === 'doll' ? Math.max(1, Math.min(1.9, set.dollPitch - (natural ? 0.15 : 0))) : who === 'plum' ? 1.55 : who === 'kid' ? (ana ? Math.max(0.9, Math.min(1.25, 1 + (set.kidPitch - 1.38) * 0.5)) : Math.min(1.5, set.kidPitch)) : 1.2;
+        rate = who === 'doll2' ? Math.max(0.7, set.rate * 0.95) : who === 'doll' ? Math.min(1.2, set.rate * 1.1) : who === 'kid' ? Math.max(0.6, set.rate * (ana ? 0.9 : 0.95)) : set.rate;
+        pitch = who === 'doll2' ? 1.45 : who === 'doll' ? Math.max(1, Math.min(1.9, set.dollPitch - (natural ? 0.15 : 0))) : who === 'plum' ? 1.55 : who === 'kid' ? (ana ? Math.max(0.9, Math.min(1.25, 1 + (set.kidPitch - 1.38) * 0.5)) : Math.min(1.5, set.kidPitch)) : 1.2;
       }
       if (who === 'doll') try { sfx.toy(); } catch (e) {}
       if (T) { mark(who, true); T.speak({ text, lang: 'en-US', rate, pitch, volume: 1, category: 'ambient' }).then(done, done); }
@@ -411,6 +415,12 @@ const CLIPS = [
   ['m_teach', 'Can you teach me {mom}?'], ['m_learned', 'I learned it!'], ['m_thanks', 'Thank you {mom}!'], ['m_giggle', 'Hee hee!'],
   ['m_love', 'I love you {mom}!'], ['m_sleepy', "I'm getting so sleepy."], ['m_night', 'Goodnight {mom}. I love you.']
 ];
+/* class of two: the babies take turns as the learner */
+let pupil = set.two && LS.get('pupil', 'doll') === 'doll2' ? 'doll2' : 'doll';
+const pn = () => pupil === 'doll2' ? set.doll2 : set.doll;
+const nextPupil = () => { pupil = set.two && pupil === 'doll' ? 'doll2' : 'doll'; LS.set('pupil', pupil); };
+const both = () => set.two ? set.doll + ' and ' + set.doll2 : set.doll;
+const hasClip = k => !!clipURL[k] && !(pupil === 'doll2' && (k.indexOf('m_') === 0 || CLIPS.find(c => c[0] === k)[1].indexOf('{doll}') >= 0));
 const fill = t => t.replace('{kid}', set.kid).replace('{doll}', set.doll).replace('{mom}', set.mom);
 const ownerOf = k => k.indexOf('m_') === 0 ? 'doll' : 'kid';
 const clipURL = {}; let db = null, curAudio = null;
@@ -426,7 +436,7 @@ async function loadClips() {
   Object.assign(clipURL, BUILTIN_CLIPS);
   db = await openDB(); if (!db) return;
   for (const [k] of CLIPS) { const b = await dbDo('readonly', s => s.get(k)); if (b instanceof Blob) clipURL[k] = URL.createObjectURL(b); }
-  for (const w of ['kid', 'doll']) for (const [p] of POSES) {
+  for (const w of ['kid', 'doll', 'doll2']) for (const [p] of POSES) {
     const k = w + '_' + p, b = await dbDo('readonly', s => s.get('pose_' + k));
     if (b instanceof Blob) { mediaURL[k] = URL.createObjectURL(b); mediaVid[k] = /^video/.test(b.type); }
   }
@@ -451,7 +461,7 @@ async function talk(lines) {
   const my = scene;
   for (const [who, t, fb] of lines) {
     if (my !== scene) return false;
-    if (who === 'clip') { if (clipURL[t]) await playClip(t); else if (fb) await say(fb, ownerOf(t)); }
+    if (who === 'clip') { if (hasClip(t)) await playClip(t); else if (fb) await say(fb, ownerOf(t)); }
     else if (who === 'kv') await kv(t, fb);
     else await say(t, who);
   }
@@ -629,7 +639,7 @@ const balloon = c => '<svg viewBox="0 0 100 140"><path d="M50 4C24 4 8 26 8 50c0
 const BCOL = ['#ff4f9a','#8a55ff','#2a8cff'];
 
 const POSES = [['idle', 'Standing'], ['talk', 'Talking'], ['wave', 'Waving'], ['cheer', 'Happy'], ['sleep', 'Sleeping']];
-const BUILTIN = { castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp', doll_sleep: 'img/mini_sleep.webp' };
+const BUILTIN = { castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp', doll_sleep: 'img/mini_sleep.webp', doll2_idle: 'img/leo.webp', doll2_sleep: 'img/leo_sleep.webp' };
 const mediaURL = Object.assign({}, BUILTIN), mediaVid = {};
 const own = k => !!mediaURL[k] && mediaURL[k] !== BUILTIN[k];
 /* a face photo on the drawn body wins over a built-in picture, but not over the family's own pictures */
@@ -642,14 +652,15 @@ function av(who, extra, tag) {
     cls += ' media ' + has.map(p => 'has-' + p + (mediaVid[who + '_' + p] ? '' : ' still-' + p)).join(' ');
     inner = has.map(p => { const k = who + '_' + p, u = mediaURL[k]; return mediaVid[k] ? '<video class="pose p-' + p + '" src="' + u + '" autoplay muted loop playsinline></video>' : '<img class="pose still p-' + p + '" src="' + u + '" alt="">'; }).join('');
   } else inner = who === 'kid' ? kidSVG() : who === 'plum' ? plumSVG() : dollSVG();
-  const nm = who === 'kid' ? set.kid : who === 'plum' ? MASCOT : set.doll;
+  const nm = who === 'kid' ? set.kid : who === 'plum' ? MASCOT : who === 'doll2' ? set.doll2 : set.doll;
   return '<button class="' + cls + '" data-who="' + who + '" aria-label="' + esc(nm) + '">' + inner + (tag ? '<span class="tag">' + esc(nm) + '</span>' : '') + '</button>';
 }
 function cheer() {
   document.querySelectorAll('#stage .av').forEach(a => { a.classList.remove('cheer'); void a.offsetWidth; a.classList.add('cheer'); setTimeout(() => a.classList.remove('cheer'), 2600); });
 }
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.querySelectorAll) n.querySelectorAll('video.pose').forEach(v => { v.muted = true; try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }); }).observe(document.body, { childList: true, subtree: true });
-const cast = () => '<div class="cast">' + av('kid') + av('doll') + '</div>';
+const babies = () => set.two ? '<div class="babies">' + av('doll', pupil === 'doll' ? 'on' : '') + av('doll2', pupil === 'doll2' ? 'on' : '') + '</div>' : av('doll');
+const cast = () => '<div class="cast">' + av('kid') + babies() + '</div>';
 /* Lilly Mouse peeks into every game board and cheers on stars */
 let lillyStar = false;
 new MutationObserver(() => {
@@ -665,7 +676,7 @@ const LILLY_TIPS = {
   abc: () => ['Squeak! Tap the arrow for a new letter!', 'Tap the picture, ' + set.kid + '!', 'I love the letter ' + nameOf(L[letterIdx][0]) + '!'],
   find: () => ['Squeak! Look very carefully!', 'You can find it, ' + set.kid + '!', 'Which one is it? Squeak!'],
   count: () => ['Squeak! Count with your finger!', 'One, two, three... squeak!', 'Santa needs your help, ' + set.kid + '!'],
-  teach: () => ['Squeak! Help ' + set.doll + ' learn!', set.doll + ' is learning so much!', 'You are a great teacher, ' + set.kid + '!'],
+  teach: () => ['Squeak! Help ' + pn() + ' learn!', pn() + ' is learning so much!', 'You are a great teacher, ' + set.kid + '!'],
   shapes: () => ['Squeak! Shapes are fun!', 'Look at the corners, ' + set.kid + '!', 'Round like my ears! Squeak!'],
   colors: () => ['Squeak! I love colors!', 'My nose is pink! Squeak!', 'What color is that, ' + set.kid + '?'],
   home: () => ["Squeak! I'm " + MASCOT + ', the castle mouse!', 'Tap a door to play!', "Let's light up the castle with stars!", 'Squeak squeak! You are so smart, ' + set.kid + '!']
@@ -708,22 +719,25 @@ let cur = 'home', greeted = false;
 function show(name) {
   hush();
   cur = name; lillyStar = false;
+  if (name !== 'home') nextPupil();
   $('#homeBtn').style.visibility = name === 'home' ? 'hidden' : 'visible';
   stage.onclick = null;
   SCREENS[name]();
 }
 function cute(who) {
-  sfx.tap(who === 'doll' ? 7 : 3);
+  sfx.tap(who === 'doll' || who === 'doll2' ? 7 : 3);
   if (who === 'plum') {
     const m = document.querySelector('#stage .av.lilly, #night .av.lilly'); if (m) { m.classList.remove('tap'); void m.offsetWidth; m.classList.add('tap'); }
     sfx.squeak(); hush();
     if (cur !== 'home' && !lillyStar) { lillyStar = true; addStar(); confetti(30); say(pick(['Squeak! You found me! Here is a star!', 'Peekaboo! You found me! A star for you!']), 'plum'); return; }
     say(pick((LILLY_TIPS[cur] || LILLY_TIPS.home)()), 'plum'); return;
   }
-  const lines = who === 'doll'
+  const lines = who === 'doll2'
+    ? ['Hee hee! Boop!', 'Goo goo! Hi ' + set.mom + '!', 'Teach me ' + set.mom + '!', 'Again! Again!', 'I love you ' + set.mom + '!', 'I am ' + set.doll2 + '! Hee hee!']
+    : who === 'doll'
     ? ['Hee hee! That tickles!', 'I love you ' + set.mom + '!', 'Can we play more?', 'Boop! Hee hee!', "I'm a little princess baby!", 'Teach me ' + set.mom + '!']
-    : ["I'm " + set.kid + ', the teacher!', set.doll + ' is my baby!', "Let's learn, " + set.doll + '!', 'Good job, ' + set.doll + '!'];
-  const own = (who === 'kid' ? ['teacher', 'love', 'hello', 'yay'] : ['m_giggle', 'm_love', 'm_hi', 'm_thanks']).filter(k => clipURL[k]);
+    : ["I'm " + set.kid + ', the teacher!', both() + (set.two ? ' are my babies!' : ' is my baby!'), "Let's learn, " + pn() + '!', 'Good job, ' + pn() + '!'];
+  const own = who === 'doll2' ? [] : (who === 'kid' ? ['teacher', 'love', 'hello', 'yay'] : ['m_giggle', 'm_love', 'm_hi', 'm_thanks']).filter(k => clipURL[k] && (who === 'kid' ? hasClip(k) : true));
   if (own.length && Math.random() < 0.75) { if (curAudio) { try { curAudio.pause(); } catch (e) {} } playClip(pick(own)); return; }
   say(pick(lines), who);
 }
@@ -736,9 +750,9 @@ function home() {
     { g: 'count', t: '<b>123</b>', l: "Santa's count", c: 'linear-gradient(#ff6464,#d62f45)' },
     { g: 'shapes', t: '<svg viewBox="0 0 100 100"><circle cx="30" cy="34" r="22" fill="#fff"/><path d="M70 12 L94 52 H46Z" fill="#ffe680"/><rect x="38" y="58" width="34" height="34" rx="4" fill="#fff3"/><rect x="38" y="58" width="34" height="34" rx="4" fill="none" stroke="#fff" stroke-width="6"/></svg>', l: 'Shape garden', c: 'linear-gradient(#4fd1a8,#1f9e7a)' },
     { g: 'colors', t: '<svg viewBox="0 0 100 100"><circle cx="30" cy="36" r="18" fill="#ff3d4f"/><circle cx="70" cy="36" r="18" fill="#ffd21f"/><circle cx="50" cy="70" r="18" fill="#2a6cff"/></svg>', l: 'Paint the flag', c: 'linear-gradient(#ff9d4d,#f06a1d)' },
-    { g: 'teach', t: useMedia('doll') && !mediaVid.doll_idle ? '<img class="dimg" src="' + mediaURL.doll_idle + '" alt="">' : dollSVG(), l: 'Teach ' + esc(set.doll), c: 'linear-gradient(#ffd45c,#f0a300)' }
+    { g: 'teach', t: useMedia('doll') && !mediaVid.doll_idle ? '<img class="dimg" src="' + mediaURL.doll_idle + '" alt="">' : dollSVG(), l: 'Teach ' + esc(set.two ? set.doll + ' & ' + set.doll2 : set.doll), c: 'linear-gradient(#ffd45c,#f0a300)' }
   ];
-  stage.innerHTML = '<section class="home"><button class="hsleigh" id="hsleigh" aria-label="Santa"><img src="img/santa.webp" alt=""></button><div class="hero">' + av('kid', '', 1) + '<div class="cwrap">' + castle(lit) + av('plum', 'mascot') + '</div>' + av('doll', '', 1) + '</div><div class="doors">' +
+  stage.innerHTML = '<section class="home"><button class="hsleigh" id="hsleigh" aria-label="Santa"><img src="img/santa.webp" alt=""></button><div class="hero">' + av('kid', '', 1) + '<div class="cwrap">' + castle(lit) + av('plum', 'mascot') + '</div>' + (set.two ? '<div class="hbabies">' + av('doll', '', 1) + av('doll2', '', 1) + '</div>' : av('doll', '', 1)) + '</div><div class="doors">' +
     DOORS.map(d => '<button class="door" data-g="' + d.g + '" style="background:' + d.c + '">' + d.t + '<span>' + d.l + '</span></button>').join('') + '</div></section>';
   stage.onclick = e => {
     if (e.target.closest('#hsleigh')) { hush(); sfx.pop(); say(pick(['Hello there, little one! Ho ho ho!', 'Ho ho ho! Come count with me!']), 'santa'); return; }
@@ -814,11 +828,11 @@ function find() {
       if (b.dataset.l === target[0]) {
         busy = true; hush(); b.classList.add('pop'); sfx.pop(); sfx.yay(); confetti();
         findOK++; if (findOK % 3 === 0) addStar();
-        talk([['clip', 'found', null], ['kv', [Lk(target[0])], clipURL.found ? nm + '!' : pick(['Yay! That\'s ' + nm + '!', 'Found it! ' + nm + '!', 'Here it is! ' + nm + '!'])], ['doll', pick(['Yay! You found ' + nm + '!', 'You found ' + nm + '!', 'Yay! That\'s my ' + nm + '!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']])
+        talk([['clip', 'found', null], ['kv', [Lk(target[0])], hasClip('found') ? nm + '!' : pick(['Yay! That\'s ' + nm + '!', 'Found it! ' + nm + '!', 'Here it is! ' + nm + '!'])], ['doll', pick(['Yay! You found ' + nm + '!', 'You found ' + nm + '!', 'Yay! That\'s my ' + nm + '!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']])
           .then(ok => { if (ok) later(round, 400); });
       } else {
         tries++; b.classList.remove('wobble'); void b.offsetWidth; b.classList.add('wobble'); sfx.boing(); hush();
-        if (clipURL.m_oops) talk([['clip', 'm_oops'], ['doll', 'Where is ' + nm + '?']]);
+        if (hasClip('m_oops')) talk([['clip', 'm_oops'], ['doll', 'Where is ' + nm + '?']]);
         else say(pick(['Oops! That\'s ' + nameOf(b.dataset.l) + '. Where is ' + nm + '?', 'Hee hee, that one is ' + nameOf(b.dataset.l) + '! Find ' + nm + '!']), 'doll');
         if (tries >= 2) { const c = stage.querySelector('.bal[data-l="' + target[0] + '"]'); if (c) c.classList.add('hint'); }
       }
@@ -852,7 +866,7 @@ function count() {
     stage.innerHTML = '<section class="game">' + cast() + '<div class="board snow">' + tabs() + '<button class="sleigh" id="sleigh" aria-label="Santa and his reindeer"><img src="img/santa.webp" alt=""></button><div class="objs">' +
       Array.from({ length: n }, (_, i) => '<button class="obj" data-i="' + i + '" aria-label="' + thing[2] + '">' + thing[0] + '</button>').join('') +
       '</div><div class="nums" id="nums"></div></div></section>';
-    talk([['santa', pick(['Ho ho ho! Can you help me count?', 'Hello there, little one! Ho ho ho!', 'Ho ho ho! Come count with me!'])], ['clip', 'count', null], ['kv', ['p-santas', Wk(thing[1]), 'p-tap-each'], clipURL.count ? "Santa's " + thing[1] + '! Tap each one.' : pick(["Let's count Santa's " + thing[1] + '!', 'Ho ho ho! How many ' + thing[1] + '?']) + ' Tap each one.']]);
+    talk([['santa', pick(['Ho ho ho! Can you help me count?', 'Hello there, little one! Ho ho ho!', 'Ho ho ho! Come count with me!'])], ['clip', 'count', null], ['kv', ['p-santas', Wk(thing[1]), 'p-tap-each'], hasClip('count') ? "Santa's " + thing[1] + '! Tap each one.' : pick(["Let's count Santa's " + thing[1] + '!', 'Ho ho ho! How many ' + thing[1] + '?']) + ' Tap each one.']]);
   };
   const plural = k => k === 1 ? thing[2] : thing[1];
   const showNums = () => {
@@ -901,7 +915,7 @@ function count() {
           .then(ok => { if (ok) later(round, 400); });
       } else {
         tries++; b.classList.remove('wobble'); void b.offsetWidth; b.classList.add('wobble'); sfx.boing(); hush();
-        if (clipURL.m_oops) talk([['clip', 'm_oops'], ['doll', 'Find ' + n + '!']]);
+        if (hasClip('m_oops')) talk([['clip', 'm_oops'], ['doll', 'Find ' + n + '!']]);
         else say("That's " + x + '. Find ' + n + '!', 'doll');
         if (tries >= 2) { const c = stage.querySelector('#nums button[data-n="' + n + '"]'); if (c) c.classList.add('glow'); }
       }
@@ -919,7 +933,7 @@ function teach() {
   const kidAv = () => stage.querySelector('.cast .av[data-who="kid"]');
   const unglow = () => stage.querySelectorAll('.glow').forEach(x => x.classList.remove('glow'));
   const round = () => {
-    teachN++;
+    teachN++; if (teachN > 1) nextPupil();
     kind = ['letter', 'count', 'flip'][teachN % 3];
     phase = 'guess';
     const lessons = LS.get('lessons', 0);
@@ -935,7 +949,7 @@ function teach() {
       const l = pick(letterPool()); data = { l, w: nextWord(l[0]) };
       stage.innerHTML = '<section class="game">' + cast() + '<div class="board nursery">' + hearts + '<div class="row"><button class="tcard' + (kind === 'flip' ? ' flip' : '') + '" id="tcard" aria-label="Letter card">' + l[0] + '</button></div></div></section>';
       if (kind === 'letter') {
-        talk([['clip', 'm_guess', null], ['doll', (clipURL.m_guess ? "It's... " : "Ooh, I know this one! It's... ") + pick(SILLY) + '!'], ['clip', 'm_teach', 'Is that right ' + set.mom + '? Can you teach me?']])
+        talk([['clip', 'm_guess', null], ['doll', (hasClip('m_guess') ? "It's... " : "Ooh, I know this one! It's... ") + pick(SILLY) + '!'], ['clip', 'm_teach', 'Is that right ' + set.mom + '? Can you teach me?']])
           .then(ok => { if (ok && phase === 'guess') { phase = 'teach'; const k = kidAv(); if (k) k.classList.add('glow'); } });
       } else {
         talk([['doll', 'This letter looks so funny!'], ['doll', 'Uh oh, is it upside down? Can you fix it ' + set.mom + '? Tap the card!']])
@@ -961,8 +975,8 @@ function teach() {
   const teachCount = async () => {
     const my = scene, { n, th } = data;
     const objs = Array.from(stage.querySelectorAll('#objs .obj'));
-    if (clipURL.silly) { await playClip('silly'); if (my !== scene) return; await kv(['p-count-together'], "Let's count together."); }
-    else await say("Silly " + set.doll + "! Let's count together.", 'kid');
+    if (hasClip('silly')) { await playClip('silly'); if (my !== scene) return; await kv(['p-count-together'], "Let's count together."); }
+    else await say("Silly " + pn() + "! Let's count together.", 'kid');
     for (let i = 0; i < objs.length; i++) {
       if (my !== scene) return;
       objs[i].classList.add('done'); objs[i].insertAdjacentHTML('beforeend', '<i>' + (i + 1) + '</i>'); sfx.tap((i + 1) * 2);
@@ -976,7 +990,7 @@ function teach() {
     const k = e.target.closest('.av[data-who="kid"]'), c = e.target.closest('#tcard');
     if (kind !== 'flip' && k && (phase === 'guess' || phase === 'teach')) {
       phase = 'busy'; hush(); unglow(); sfx.pop();
-      if (kind === 'letter') teachLetter('silly', 'No, ' + set.doll + ', silly baby!'); else teachCount();
+      if (kind === 'letter') teachLetter('silly', 'No, ' + pn() + ', silly baby!'); else teachCount();
       return;
     }
     if (kind === 'flip' && c && (phase === 'guess' || phase === 'fix')) {
@@ -1022,11 +1036,11 @@ function shapes() {
       if (b.dataset.s === target[0]) {
         busy = true; hush(); b.classList.add('pop'); sfx.pop(); sfx.yay(); confetti(); cheer();
         shapeOK++; LS.set('shapeOK', shapeOK); if (shapeOK % 3 === 0) addStar();
-        talk([['clip', 'found', null], ['kv', ['p-thats-a', Wk(target[0])], pick(["That's a " + target[0] + '!', 'A ' + target[0] + '! Here you go, ' + set.doll + '!', 'Found the ' + target[0] + '!'])], ['doll', 'A ' + target[0] + ' is ' + target[2] + '!'], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']])
+        talk([['clip', 'found', null], ['kv', ['p-thats-a', Wk(target[0])], pick(["That's a " + target[0] + '!', 'A ' + target[0] + '! Here you go, ' + pn() + '!', 'Found the ' + target[0] + '!'])], ['doll', 'A ' + target[0] + ' is ' + target[2] + '!'], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']])
           .then(ok => { if (ok) later(round, 400); });
       } else {
         tries++; b.classList.remove('wobble'); void b.offsetWidth; b.classList.add('wobble'); sfx.boing(); hush();
-        if (clipURL.m_oops) talk([['clip', 'm_oops'], ['doll', 'Where is the ' + target[0] + '?']]);
+        if (hasClip('m_oops')) talk([['clip', 'm_oops'], ['doll', 'Where is the ' + target[0] + '?']]);
         else say(pick(['Hee hee, that is a ' + b.dataset.s + '! Where is the ' + target[0] + '?', 'Oops! That one is a ' + b.dataset.s + '. Find the ' + target[0] + '!']), 'doll');
         if (tries >= 2) { const c = stage.querySelector('.shp[data-s="' + target[0] + '"]'); if (c) c.classList.add('hint'); }
       }
@@ -1065,11 +1079,11 @@ function colors() {
         busy = true; hush(); sfx.pop(); sfx.yay(); confetti(); cheer();
         const cl = stage.querySelector('.flag .cloth'); if (cl) cl.setAttribute('fill', target[1]);
         colorOK++; LS.set('colorOK', colorOK); if (colorOK % 3 === 0) addStar();
-        talk([['clip', 'yay', null], ['kv', ['p-thats', Wk(target[0])], pick([target[0][0].toUpperCase() + target[0].slice(1) + '!', 'A ' + target[0] + ' flag for you, ' + set.doll + '!', "That's " + target[0] + '!'])], ['doll', target[0][0].toUpperCase() + target[0].slice(1) + ', like ' + target[2] + '!'], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']])
+        talk([['clip', 'yay', null], ['kv', ['p-thats', Wk(target[0])], pick([target[0][0].toUpperCase() + target[0].slice(1) + '!', 'A ' + target[0] + ' flag for you, ' + pn() + '!', "That's " + target[0] + '!'])], ['doll', target[0][0].toUpperCase() + target[0].slice(1) + ', like ' + target[2] + '!'], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']])
           .then(ok => { if (ok) later(round, 700); });
       } else {
         tries++; b.classList.remove('wobble'); void b.offsetWidth; b.classList.add('wobble'); sfx.boing(); hush();
-        if (clipURL.m_oops) talk([['clip', 'm_oops'], ['doll', 'Where is ' + target[0] + '?']]);
+        if (hasClip('m_oops')) talk([['clip', 'm_oops'], ['doll', 'Where is ' + target[0] + '?']]);
         else say(pick(['Hee hee, that is ' + b.dataset.c + '! Where is ' + target[0] + '?', 'Oops! That one is ' + b.dataset.c + '. Find ' + target[0] + '!']), 'doll');
         if (tries >= 2) { const c = stage.querySelector('.pot[data-c="' + target[0] + '"]'); if (c) c.classList.add('hint'); }
       }
@@ -1087,11 +1101,11 @@ const SCREENS = { home, abc, find, count, teach, shapes, colors };
 let endAt = 0, warned = false, nightRun = 0;
 function startSession() { endAt = set.minutes > 0 ? Date.now() + set.minutes * 60000 : 0; warned = false; locked = false; LS.set('locked', false); }
 function goodnight(quiet) {
-  hush(); locked = true; LS.set('locked', true); LS.set('lockedDay', new Date().toDateString()); endAt = 0;
+  hush(); pupil = 'doll'; locked = true; LS.set('locked', true); LS.set('lockedDay', new Date().toDateString()); endAt = 0;
   $('#homeBtn').style.visibility = 'hidden';
   let dots = '';
   for (let i = 0; i < 46; i++) dots += '<span class="tw" style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 60).toFixed(1) + '%;animation-delay:' + (Math.random() * 2.4).toFixed(2) + 's"></span>';
-  night.innerHTML = dots + '<div class="moon"></div><p class="zz"><span>z</span><span>z</span><span>z</span></p><div class="bedroom">' + av('kid') + '<div class="bed">' + av('doll', 'drowsy') + '<div class="blanket"></div><p class="bz b1"><span>z</span><span>z</span><span>z</span></p></div>' + av('plum', 'lilly sleep') + '</div><button class="wake" id="wake"><i></i>Grown-ups: hold to play again</button>';
+  night.innerHTML = dots + '<div class="moon"></div><p class="zz"><span>z</span><span>z</span><span>z</span></p><div class="bedroom">' + av('kid') + '<div class="bed">' + av('doll', 'drowsy') + (set.two ? av('doll2', 'drowsy b2') : '') + '<div class="blanket"></div><p class="bz b1"><span>z</span><span>z</span><span>z</span></p>' + (set.two ? '<p class="bz b2"><span>z</span><span>z</span><span>z</span></p>' : '') + '</div>' + av('plum', 'lilly sleep') + '</div><button class="wake" id="wake"><i></i>Grown-ups: hold to play again</button>';
   night.hidden = false;
   night.classList.remove('asleep');
   /* the baby toy is drowsy first, then fast asleep after 30 seconds */
@@ -1101,7 +1115,7 @@ function goodnight(quiet) {
     night.classList.add('asleep');
     const bed = night.querySelector('.bed'); if (bed) bed.classList.add('asleep');
     night.querySelectorAll('.bed .av').forEach(a => { a.classList.remove('drowsy'); a.classList.add('sleep', 'asleep'); });
-    if (soft && !(window.speechSynthesis && speechSynthesis.speaking)) { sfx.twinkle(); say('Shhh... ' + set.doll + ' is fast asleep.', 'kid'); }
+    if (soft && !(window.speechSynthesis && speechSynthesis.speaking)) { sfx.twinkle(); say('Shhh... ' + both() + (set.two ? ' are' : ' is') + ' fast asleep.', 'kid'); }
   };
   if (quiet) fallAsleep(false); else setTimeout(() => fallAsleep(true), 30000);
   const wk = $('#wake'); let wt = 0;
@@ -1110,14 +1124,14 @@ function goodnight(quiet) {
   wk.addEventListener('contextmenu', e => e.preventDefault());
   night.onclick = e => {
     const a = e.target.closest('.av'); if (!a) return;
-    if (a.dataset.who === 'doll') say(a.classList.contains('asleep') ? 'Zzz... zzz...' : 'Yawn... night night, ' + set.mom + '...', 'doll');
+    if (a.dataset.who === 'doll' || a.dataset.who === 'doll2') say(a.classList.contains('asleep') ? 'Zzz... zzz...' : (a.dataset.who === 'doll2' ? 'Yawn... so sleepy...' : 'Yawn... night night, ' + set.mom + '...'), a.dataset.who);
     else if (a.dataset.who === 'plum') { sfx.squeak(); say('Squeak... night night, ' + set.kid + '...', 'plum'); }
     else if (clipURL.night) playClip('night');
-    else kv(['p-sweet-dreams'], 'Goodnight, ' + set.doll + '. Sweet dreams.');
+    else kv(['p-sweet-dreams'], 'Goodnight, ' + both() + '. Sweet dreams.');
   };
   if (!quiet) {
     sfx.twinkle();
-    talk([['clip', 'm_sleepy', "I'm getting so sleepy, " + set.mom + '. Thank you for teaching me today!'], ['clip', 'night', 'Goodnight, ' + set.doll + '!'], ['kv', ['p-night-castle'], 'Goodnight, castle. Goodnight, stars.'], ['clip', 'm_night', 'Goodnight ' + set.mom + '. I love you. Zzz...']]);
+    talk([['clip', 'm_sleepy', "I'm getting so sleepy, " + set.mom + '. Thank you for teaching me today!'], ['clip', 'night', 'Goodnight, ' + set.doll + '!'], ...(set.two ? [['kid', 'Goodnight, ' + set.doll2 + '!']] : []), ['kv', ['p-night-castle'], 'Goodnight, castle. Goodnight, stars.'], ['clip', 'm_night', 'Goodnight ' + set.mom + '. I love you. Zzz...']]);
   }
 }
 setInterval(() => {
@@ -1125,10 +1139,10 @@ setInterval(() => {
   if (!endAt || locked || !startEl.hidden || !panel.hidden) return;
   const left = endAt - Date.now();
   if (left <= 0) goodnight(false);
-  else if (left < 60000 && !warned) { warned = true; talk(clipURL.m_sleepy ? [['clip', 'm_sleepy'], ['doll', 'Just one more game!']] : [['doll', "I'm getting a little sleepy. Just one more game!"]]); }
+  else if (left < 60000 && !warned) { warned = true; talk(hasClip('m_sleepy') ? [['clip', 'm_sleepy'], ['doll', 'Just one more game!']] : [['doll', "I'm getting a little sleepy. Just one more game!"]]); }
 }, 1000);
 function leftText() {
-  if (locked) return 'Play time is over. ' + set.doll + ' is asleep until tomorrow, or until you start a fresh play time.';
+  if (locked) return 'Play time is over. ' + both() + (set.two ? ' are' : ' is') + ' asleep until tomorrow, or until you start a fresh play time.';
   if (!endAt) return set.minutes > 0 ? 'The timer starts when your child taps Play.' : 'No time limit is set.';
   const s = Math.max(0, Math.round((endAt - Date.now()) / 1000));
   return 'Time left this session: ' + Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s';
@@ -1151,7 +1165,7 @@ function finishSetup(make) {
   if (make) { openPanel(); const c = $('#chars'); if (c && c.scrollIntoView) c.scrollIntoView(); }
 }
 function showStart() {
-  startEl.innerHTML = '<div class="startcast">' + av('kid') + av('doll') + '</div><h1>' + esc(set.kid) + "'s Castle School</h1>" +
+  startEl.innerHTML = '<div class="startcast">' + av('kid') + av('doll') + (set.two ? av('doll2') : '') + '</div><h1>' + esc(set.kid) + "'s Castle School</h1>" +
     '<button class="play" id="play"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg>Play</button>';
   startEl.hidden = false;
 }
@@ -1180,27 +1194,27 @@ const PROMPT = {
   poses: "Now make 4 more separate pictures of exactly the same character, same outfit, same style, same size and same place in the picture, each on a plain white background: 1) talking, with the mouth open; 2) waving one hand; 3) cheering with both arms up and a big smile; 4) fast asleep with eyes closed. One picture per pose, no text."
 };
 function charBlock(w) {
-  const nm = w === 'kid' ? set.kid : set.doll;
+  const nm = w === 'kid' ? set.kid : w === 'doll2' ? set.doll2 : set.doll;
   const anyOwn = POSES.some(([p]) => own(w + '_' + p)) || !!photos[w];
-  return '<div class="charhead">' + av(w) + '<p class="note">' + (w === 'kid' ? 'The teacher is your child&rsquo;s own character. It teaches the baby toy in every game.' : 'The baby toy is the one your child teaches. Use a favorite doll, teddy or toy.') + '</p></div>' +
+  return '<div class="charhead">' + av(w) + '<p class="note">' + (w === 'kid' ? 'The teacher is your child&rsquo;s own character. It teaches the baby toy in every game.' : w === 'doll2' ? 'The second baby takes turns with ' + esc(set.doll) + ' as the learner. Use another doll, teddy or toy.' : 'The baby toy is the one your child teaches. Use a favorite doll, teddy or toy.') + '</p></div>' +
     '<details class="mk"' + (anyOwn ? '' : ' open') + '><summary>Make ' + esc(nm) + ' with your AI app</summary><ol>' +
     '<li>Open ChatGPT or Gemini on your phone and add a clear photo of ' + (w === 'kid' ? 'your child' : 'the toy') + '.</li>' +
     '<li>Copy this request and send it with the photo.</li></ol>' +
-    '<textarea readonly id="pr_' + w + '">' + esc(PROMPT[w]) + '</textarea><p><button class="btn sm" data-copy="pr_' + w + '">Copy request</button></p>' +
+    '<textarea readonly id="pr_' + w + '">' + esc(PROMPT[w === 'doll2' ? 'doll' : w]) + '</textarea><p><button class="btn sm" data-copy="pr_' + w + '">Copy request</button></p>' +
     '<ol start="3"><li>When you like the picture, save it, then send this for the other poses.</li></ol>' +
     '<textarea readonly id="pp_' + w + '">' + esc(PROMPT.poses) + '</textarea><p><button class="btn sm" data-copy="pp_' + w + '">Copy pose request</button></p>' +
     '<ol start="4"><li>Choose each saved picture below. The white background is removed on this device.</li></ol>' +
     '<p class="note">The photo goes only to your own AI app account, under its own terms. This app never sees or sends it.</p></details>' +
     POSES.map(([p, lab]) => { const k = w + '_' + p; return '<div class="clip"><span class="ct">' + lab + (own(k) ? ' <b class="ok">Saved</b>' : '') + '</span><label class="btn sm">' + (own(k) ? 'Replace' : 'Choose picture') + '<input type="file" accept="image/*,video/*" data-pose="' + k + '" hidden></label>' + (own(k) ? '<button class="btn ghost sm" data-unpose="' + k + '">Remove</button>' : '') + '</div>'; }).join('') +
     '<p class="note">Standing is the main picture. Talking flips with Standing while ' + esc(nm) + ' speaks, so keep the same size and place. Waving pops in while talking, Happy shows on a right answer and Sleeping shows at bedtime.</p>' +
-    '<details class="mk"><summary>No AI app? Put a face photo on the drawn character</summary><div class="pcell" data-cell="' + w + '">' +
+    (w === 'doll2' ? '' : '<details class="mk"><summary>No AI app? Put a face photo on the drawn character</summary><div class="pcell" data-cell="' + w + '">' +
     '<label class="btn">Choose photo<input type="file" accept="image/*" data-who="' + w + '" hidden></label>' +
     (photos[w] && psrc[w] ? '<div class="pfs"><label>Zoom<input type="range" min="1" max="3.5" step=".05" value="' + pf[w].z + '" data-pf="' + w + '.z"></label>' +
       '<label>Up and down<input type="range" min="-.35" max=".35" step=".01" value="' + pf[w].y + '" data-pf="' + w + '.y"></label>' +
       '<label>Left and right<input type="range" min="-.35" max=".35" step=".01" value="' + pf[w].x + '" data-pf="' + w + '.x"></label>' +
       '<label class="chk"><input type="checkbox" data-pf="' + w + '.toon"' + (pf[w].toon ? ' checked' : '') + '> Cartoon look</label></div>' : '') +
-    '</div><p class="note">Use the sliders so the face fills the circle. Your own pictures above show instead of this when you add them.</p></details>' +
-    (anyOwn ? '<p><button class="btn ghost sm" data-reset-char="' + w + '">Go back to the original ' + (w === 'kid' ? 'teacher' : 'baby toy') + '</button></p>' : '');
+    '</div><p class="note">Use the sliders so the face fills the circle. Your own pictures above show instead of this when you add them.</p></details>') +
+    (anyOwn ? '<p><button class="btn ghost sm" data-reset-char="' + w + '">Go back to the original ' + (w === 'kid' ? 'teacher' : w === 'doll2' ? 'second baby' : 'baby toy') + '</button></p>' : '');
 }
 function renderPanel() {
   const vs = voices.filter(v => /^en[-_]us/i.test(v.lang)).concat(voices.filter(v => /^en/i.test(v.lang) && !/^en[-_]us/i.test(v.lang)));
@@ -1208,9 +1222,10 @@ function renderPanel() {
   const vsel = (id, first) => native ? '' : '<label>Voice<select id="' + id + '"><option value="">' + first + '</option>' + vs.map(v => '<option>' + esc(v.name) + '</option>').join('') + '</select></label>';
   panel.innerHTML = '<div class="sheet" role="dialog" aria-label="Grown-up corner">' +
     '<h2>Grown-up corner</h2><p class="note">Pictures, recordings and progress stay only on this device. Nothing is uploaded or sent anywhere, and there are no ads.</p>' +
-    '<h3>Names</h3><div class="fld"><label>Child\'s name<input id="sKid"></label><label>Baby toy\'s name<input id="sDoll"></label><label>Baby toy calls you<input id="sMom"></label></div>' +
+    '<h3>Names</h3><div class="fld"><label>Child\'s name<input id="sKid"></label><label>Baby toy\'s name<input id="sDoll"></label><label>Second baby\'s name<input id="sDoll2"></label><label class="chk"><input type="checkbox" id="sTwo"> Two babies take turns</label><label>Baby toy calls you<input id="sMom"></label></div>' +
     '<h3 id="chars">The teacher: ' + esc(set.kid) + '</h3>' + charBlock('kid') +
     '<h3>The baby toy: ' + esc(set.doll) + '</h3>' + charBlock('doll') +
+    (set.two ? '<h3>The second baby: ' + esc(set.doll2) + '</h3>' + charBlock('doll2') : '') +
     (photoMsg ? '<p class="warn">' + esc(photoMsg) + '</p>' : '') + (poseMsg ? '<p class="warn">' + esc(poseMsg) + '</p>' : '') +
     '<p class="note">The castle, ' + MASCOT + ' and Santa stay the same for every family.</p>' +
     '<h3>Play time</h3><div class="fld"><label>Minutes per session<select id="sMin">' +
@@ -1228,7 +1243,7 @@ function renderPanel() {
     '<h3>Progress</h3><p>' + stars + ' stars. Letters reached: A to ' + L[Math.max(LS.get('maxLetter', 0), letterIdx)][0] + '. Counting up to ' + countMax + '. Lessons for ' + esc(set.doll) + ': ' + LS.get('lessons', 0) + '.</p>' +
     '<button class="btn ghost" id="reset">' + (resetArm ? 'Tap again to reset' : 'Reset progress') + '</button>' +
     '<div class="foot"><button class="btn ghost" id="fs">Full screen</button><button class="btn" id="close">Back to play</button></div></div>';
-  $('#sKid').value = set.kid; $('#sDoll').value = set.doll; $('#sMom').value = set.mom;
+  $('#sKid').value = set.kid; $('#sDoll').value = set.doll; $('#sDoll2').value = set.doll2; $('#sTwo').checked = !!set.two; $('#sMom').value = set.mom;
   $('#sMin').value = String(set.minutes); $('#sRate').value = String(set.rate);
   $('#sDollPitch').value = String(set.dollPitch); $('#sKidPitch').value = String(set.kidPitch);
   if (!native) { $('#sVoice').value = set.voice; $('#sDollVoice').value = set.dollVoice; $('#sKidVoice').value = set.kidVoice || ''; }
@@ -1310,6 +1325,7 @@ panel.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'sKid') set.kid = t.value.trim() || DEF.kid;
   else if (t.id === 'sDoll') set.doll = t.value.trim() || DEF.doll;
+  else if (t.id === 'sDoll2') set.doll2 = t.value.trim() || DEF.doll2;
   else if (t.id === 'sMom') set.mom = t.value.trim() || DEF.mom;
   else if (t.id === 'sRate') set.rate = +t.value;
   else if (t.id === 'sDollPitch') set.dollPitch = +t.value;
@@ -1319,6 +1335,7 @@ panel.addEventListener('input', e => {
 });
 panel.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'sTwo') { set.two = t.checked; if (!set.two) pupil = 'doll'; saveSet(); renderPanel(); return; }
   if (t.id === 'sMin') { set.minutes = +t.value; saveSet(); if (!locked) { endAt = set.minutes > 0 ? Date.now() + set.minutes * 60000 : 0; warned = false; } $('#left').textContent = leftText(); }
   else if (t.id === 'sVoice') { set.voice = t.value; saveSet(); }
   else if (t.id === 'sDollVoice') { set.dollVoice = t.value; saveSet(); }
