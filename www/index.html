@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .homeb{width:62px;height:62px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #0002;display:grid;place-items:center}
 #stage{position:relative;overflow:hidden;display:flex;flex-direction:column;padding:0 12px 14px}
 
+<script src="capacitor.js"></script>
 /* avatars */
 .av{position:relative;aspect-ratio:4/5;flex:none;display:block}
 .av>svg,.av .ph{width:100%;height:100%;display:block}
@@ -93,6 +94,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .cwrap{position:relative;height:100%;max-height:48vh;max-width:58%;display:flex;align-items:flex-end;justify-content:center}
 .hero .cwrap .av.mascot{position:absolute;width:27%;left:36.5%;bottom:-3%;margin:0}
 .av svg{filter:drop-shadow(0 5px 5px #0002)}
+.board>.av.lilly{position:absolute;bottom:-4px;width:clamp(58px,11vmin,96px);z-index:2;animation:peek .7s cubic-bezier(.3,1.6,.5,1) both}.board>.av.lilly.l{left:10px}.board>.av.lilly.r{right:10px}.av.lilly.hop{animation:mhop .6s ease 2}.av.lilly.tap{animation:mwig .5s ease}
+@keyframes peek{from{transform:translateY(110%)}}@keyframes mhop{50%{transform:translateY(-34%) rotate(-8deg)}}@keyframes mwig{25%{transform:rotate(-12deg) scale(1.1)}75%{transform:rotate(12deg) scale(1.1)}}
+.bedroom .av.lilly{width:clamp(50px,10vmin,84px);align-self:flex-end;filter:brightness(.85)}
 .av[data-who=plum] svg .head{transform-origin:60px 82px}
 .hero .av{width:clamp(96px,22vmin,210px);margin-bottom:6px}
 .doors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
@@ -152,6 +156,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .obj{position:relative;font-size:clamp(50px,11vmin,90px);line-height:1.15;padding:4px 8px;border-radius:22px;transition:transform .2s,background .2s}
 .obj.done{transform:scale(1.1);background:#fff}
 .obj i{position:absolute;top:-6px;right:-6px;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font:800 22px/36px "Baloo 2",sans-serif;font-style:normal}
+.ctabs{position:absolute;top:8px;left:8px;display:flex;gap:6px;z-index:3}.ctabs button{padding:8px 14px;border-radius:18px;background:#fff;font:700 clamp(16px,3.2vmin,22px)/1 Andika,sans-serif;color:var(--plum);box-shadow:0 4px 0 #0002}.ctabs .on{background:var(--pink);color:#fff}
+.dots{display:grid;grid-template-columns:repeat(5,auto);gap:clamp(4px,1.2vmin,10px);font-size:clamp(28px,6.5vmin,52px);line-height:1}.dots button{position:relative;background:none;padding:0;line-height:1}.dots .done{transform:scale(1.15)}.dots i{position:absolute;right:-6px;top:-8px;background:var(--pink);color:#fff;border-radius:10px;font:700 14px/20px Andika,sans-serif;min-width:20px;font-style:normal}
 .nums{display:flex;gap:clamp(12px,3vw,30px);justify-content:center;flex-wrap:wrap;min-height:10px}
 .nums button{width:clamp(86px,17vmin,140px);height:clamp(86px,17vmin,140px);border-radius:30px;color:#fff;font:700 clamp(58px,12vmin,104px)/1 Andika,sans-serif;box-shadow:0 7px 0 #0003}
 .nums button:nth-child(1){background:var(--green)}.nums button:nth-child(2){background:var(--red)}.nums button:nth-child(3){background:#2a8cff}
@@ -187,6 +193,21 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .bed{position:relative;width:clamp(230px,50vmin,420px);aspect-ratio:1.7;background:#7d49e8;border-radius:28px 28px 10px 10px}
 .bed::before{content:"";position:absolute;left:6%;top:8%;width:42%;height:30%;background:#fff;border-radius:40px}
 .bed .av{position:absolute;width:42%;left:6%;top:-46%}
+.bed .av.drowsy{transform-origin:50% 90%;animation:drowse 4.2s ease-in-out infinite}
+.av.drowsy .eyes{animation:droop 4.2s ease-in-out infinite}
+@keyframes drowse{0%,30%,100%{transform:rotate(0)}45%{transform:rotate(-7deg) translateY(3%)}58%{transform:rotate(-11deg) translateY(5%)}66%{transform:rotate(1deg)}75%{transform:rotate(0)}}
+@keyframes droop{0%,25%,85%,100%{transform:scaleY(.55)}50%,70%{transform:scaleY(.12)}}
+.bed .av.asleep{transform-origin:50% 90%;transform:rotate(-16deg) translateY(12%);filter:brightness(.82);transition:transform 2.5s ease,filter 2.5s ease}
+.bed .av.asleep img.pose,.bed .av.asleep svg{animation:snooze 5s ease-in-out infinite}
+@keyframes snooze{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.97) translateY(1.5%)}}
+.blanket{transition:height 2.5s ease}
+.bed.asleep .blanket{height:66%}
+.bz{position:absolute;margin:0;color:#fff;font:800 24px "Baloo 2",sans-serif;opacity:0;transition:opacity 2s;pointer-events:none}
+.bz.b1{left:20%;top:-62%}.bz.b2{left:68%;top:-52%}
+.bed.asleep .bz{opacity:1}
+.bz span{display:inline-block;animation:zz 2.4s ease-in-out infinite}
+.bz span:nth-child(2){animation-delay:.5s;font-size:.8em}.bz span:nth-child(3){animation-delay:1s;font-size:.6em}
+#night .zz{opacity:0;transition:opacity 2s}#night.asleep .zz{opacity:1}
 .blanket{position:absolute;left:0;right:0;bottom:10%;height:56%;background:#ff7fb5 radial-gradient(circle,#ffffffcc 0 5px,transparent 6px) 0 0/28px 28px;border-radius:34px 34px 14px 14px}
 .zz{position:absolute;left:calc(50% - 60px);bottom:calc(8vh + clamp(230px,50vmin,420px)/1.7 + 40px);margin:0;color:#fff;font:800 34px "Baloo 2",sans-serif}
 .wake{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 96px);touch-action:none;transform:translateX(-50%);z-index:2;background:#ffffff22;color:#fff;border:2px solid #ffffff88;border-radius:30px;padding:10px 22px;font-size:17px;overflow:hidden;white-space:nowrap}
@@ -247,7 +268,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 <div class="start" id="start" hidden></div>
 <div class="panel" id="panel" hidden></div>
 
-<script src="capacitor.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -465,6 +485,7 @@ const sfx = {
   tap(n) { note(440 * Math.pow(2, (n || 0) / 12), 0, .25, 'sine', .2); },
   pop() { note(900, 0, .08, 'square', .06); note(1400, .04, .12, 'triangle', .14); },
   toy() { note(1760, 0, .08, 'sine', .05); note(2349, .07, .1, 'sine', .05); },
+  squeak() { note(2093, 0, .06, 'sine', .07); note(2637, .07, .06, 'sine', .07); note(3136, .14, .08, 'sine', .06); },
   twinkle() { [1568, 1319, 1047, 784, 1047].forEach((f, i) => note(f, i * .16, .7, 'sine', .08)); },
   boing() {
     const a = audio(); if (!a) return;
@@ -493,6 +514,7 @@ function confetti(n) {
 const STAR = '<svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6z" fill="#ffc531" stroke="#e09a00" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 function updStars() { $('#starN').textContent = stars; }
 function addStar() {
+  lillyHop();
   stars++; LS.set('stars', stars); updStars(); sfx.twinkle();
   const s = document.createElement('div'); s.className = 'fly'; s.innerHTML = STAR; fx.appendChild(s); setTimeout(() => s.remove(), 1300);
   const bar = $('#starbar'); bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump');
@@ -607,7 +629,7 @@ const balloon = c => '<svg viewBox="0 0 100 140"><path d="M50 4C24 4 8 26 8 50c0
 const BCOL = ['#ff4f9a','#8a55ff','#2a8cff'];
 
 const POSES = [['idle', 'Standing'], ['talk', 'Talking'], ['wave', 'Waving'], ['cheer', 'Happy'], ['sleep', 'Sleeping']];
-const BUILTIN = { castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp' };
+const BUILTIN = { castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp', doll_sleep: 'img/mini_sleep.webp' };
 const mediaURL = Object.assign({}, BUILTIN), mediaVid = {};
 const own = k => !!mediaURL[k] && mediaURL[k] !== BUILTIN[k];
 /* a face photo on the drawn body wins over a built-in picture, but not over the family's own pictures */
@@ -615,7 +637,8 @@ const useMedia = w => !!mediaURL[w + '_idle'] && !(photos[w] && !own(w + '_idle'
 function av(who, extra, tag) {
   let cls = 'av ' + (extra || ''), inner;
   if (useMedia(who)) {
-    const has = POSES.map(x => x[0]).filter(p => mediaURL[who + '_' + p]);
+    /* a built-in pose never shows on top of the family's own picture */
+    const has = POSES.map(x => x[0]).filter(p => mediaURL[who + '_' + p] && !(p !== 'idle' && mediaURL[who + '_' + p] === BUILTIN[who + '_' + p] && own(who + '_idle')));
     cls += ' media ' + has.map(p => 'has-' + p + (mediaVid[who + '_' + p] ? '' : ' still-' + p)).join(' ');
     inner = has.map(p => { const k = who + '_' + p, u = mediaURL[k]; return mediaVid[k] ? '<video class="pose p-' + p + '" src="' + u + '" autoplay muted loop playsinline></video>' : '<img class="pose still p-' + p + '" src="' + u + '" alt="">'; }).join('');
   } else inner = who === 'kid' ? kidSVG() : who === 'plum' ? plumSVG() : dollSVG();
@@ -627,6 +650,26 @@ function cheer() {
 }
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.querySelectorAll) n.querySelectorAll('video.pose').forEach(v => { v.muted = true; try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }); }).observe(document.body, { childList: true, subtree: true });
 const cast = () => '<div class="cast">' + av('kid') + av('doll') + '</div>';
+/* Lilly Mouse peeks into every game board and cheers on stars */
+let lillyStar = false;
+new MutationObserver(() => {
+  const b = stage.querySelector('.board');
+  if (b && !b.querySelector('.lilly')) { b.insertAdjacentHTML('beforeend', av('plum', 'lilly ' + (Math.random() < 0.5 ? 'l' : 'r'))); }
+}).observe(stage, { childList: true });
+function lillyHop() {
+  const m = document.querySelector('#stage .av.lilly'); if (!m) return;
+  m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); setTimeout(() => m.classList.remove('hop'), 1300);
+  try { sfx.squeak(); } catch (e) {}
+}
+const LILLY_TIPS = {
+  abc: () => ['Squeak! Tap the arrow for a new letter!', 'Tap the picture, ' + set.kid + '!', 'I love the letter ' + nameOf(L[letterIdx][0]) + '!'],
+  find: () => ['Squeak! Look very carefully!', 'You can find it, ' + set.kid + '!', 'Which one is it? Squeak!'],
+  count: () => ['Squeak! Count with your finger!', 'One, two, three... squeak!', 'Santa needs your help, ' + set.kid + '!'],
+  teach: () => ['Squeak! Help ' + set.doll + ' learn!', set.doll + ' is learning so much!', 'You are a great teacher, ' + set.kid + '!'],
+  shapes: () => ['Squeak! Shapes are fun!', 'Look at the corners, ' + set.kid + '!', 'Round like my ears! Squeak!'],
+  colors: () => ['Squeak! I love colors!', 'My nose is pink! Squeak!', 'What color is that, ' + set.kid + '?'],
+  home: () => ["Squeak! I'm " + MASCOT + ', the castle mouse!', 'Tap a door to play!', "Let's light up the castle with stars!", 'Squeak squeak! You are so smart, ' + set.kid + '!']
+};
 
 function castle(lit) {
   if (mediaURL.castle) {
@@ -664,14 +707,19 @@ function castle(lit) {
 let cur = 'home', greeted = false;
 function show(name) {
   hush();
-  cur = name;
+  cur = name; lillyStar = false;
   $('#homeBtn').style.visibility = name === 'home' ? 'hidden' : 'visible';
   stage.onclick = null;
   SCREENS[name]();
 }
 function cute(who) {
   sfx.tap(who === 'doll' ? 7 : 3);
-  if (who === 'plum') { say(pick(["Squeak! I'm " + MASCOT + ', the castle mouse!', 'Tap a door to play!', "Let's light up the castle with stars!", 'Squeak squeak! You are so smart, ' + set.kid + '!', 'I love letters and numbers!']), 'plum'); return; }
+  if (who === 'plum') {
+    const m = document.querySelector('#stage .av.lilly, #night .av.lilly'); if (m) { m.classList.remove('tap'); void m.offsetWidth; m.classList.add('tap'); }
+    sfx.squeak(); hush();
+    if (cur !== 'home' && !lillyStar) { lillyStar = true; addStar(); confetti(30); say(pick(['Squeak! You found me! Here is a star!', 'Peekaboo! You found me! A star for you!']), 'plum'); return; }
+    say(pick((LILLY_TIPS[cur] || LILLY_TIPS.home)()), 'plum'); return;
+  }
   const lines = who === 'doll'
     ? ['Hee hee! That tickles!', 'I love you ' + set.mom + '!', 'Can we play more?', 'Boop! Hee hee!', "I'm a little princess baby!", 'Teach me ' + set.mom + '!']
     : ["I'm " + set.kid + ', the teacher!', set.doll + ' is my baby!', "Let's learn, " + set.doll + '!', 'Good job, ' + set.doll + '!'];
@@ -785,10 +833,23 @@ function find() {
 /* Santa's count: tap to count, then pick the number */
 let countOK = 0;
 function count() {
-  let n, done, thing, phase, tries;
+  let n, done, thing, phase, tries, mode = LS.get('countMode', 'play'), numIdx = LS.get('numIdx', 0), nSteps = 0, tapped = 0;
+  const tabs = () => '<div class="ctabs"><button id="cplay" class="' + (mode === 'play' ? 'on' : '') + '">Count</button><button id="c20" class="' + (mode === 'twenty' ? 'on' : '') + '">1 to 20</button></div>';
+  const drawN = () => {
+    const k = numIdx + 1, th = THINGS[numIdx % THINGS.length]; tapped = 0;
+    stage.innerHTML = '<section class="game">' + cast() + '<div class="board snow">' + tabs() + '<div class="row"><button class="big" id="bign" aria-label="Number ' + k + '">' + k + '</button><div class="dots" id="dots">' +
+      Array.from({ length: k }, () => '<button aria-label="' + th[2] + '">' + th[0] + '</button>').join('') + '</div></div>' +
+      '<div class="row"><button class="arrow" id="prev" aria-label="Back">' + ARL + '</button><button class="arrow" id="next" aria-label="Next">' + ARR + '</button></div>' +
+      '<div class="strip" id="nstrip">' + Array.from({ length: 20 }, (_, i) => '<button data-i="' + i + '" class="' + (i === numIdx ? 'on' : '') + '">' + (i + 1) + '</button>').join('') + '</div></div></section>';
+    const on = $('#nstrip .on'); if (on) { const st = $('#nstrip'); st.scrollLeft = on.offsetLeft - st.clientWidth / 2 + 20; }
+    hush();
+    talk([['kv', [Nk(k)], k + '! ' + k + ' ' + (k === 1 ? th[2] : th[1]) + '!'], ['doll', pick([k + '!', 'Yay, ' + k + '!', 'I can count to ' + k + '!'])]]);
+  };
+  const goN = i => { numIdx = (i + 20) % 20; LS.set('numIdx', numIdx); sfx.tap(numIdx % 12); drawN(); };
   const round = () => {
+    if (mode !== 'play') return;
     n = 1 + Math.floor(Math.random() * countMax); thing = pick(THINGS); done = 0; phase = 'tap'; tries = 0;
-    stage.innerHTML = '<section class="game">' + cast() + '<div class="board snow"><button class="sleigh" id="sleigh" aria-label="Santa and his reindeer"><img src="img/santa.webp" alt=""></button><div class="objs">' +
+    stage.innerHTML = '<section class="game">' + cast() + '<div class="board snow">' + tabs() + '<button class="sleigh" id="sleigh" aria-label="Santa and his reindeer"><img src="img/santa.webp" alt=""></button><div class="objs">' +
       Array.from({ length: n }, (_, i) => '<button class="obj" data-i="' + i + '" aria-label="' + thing[2] + '">' + thing[0] + '</button>').join('') +
       '</div><div class="nums" id="nums"></div></div></section>';
     talk([['santa', pick(['Ho ho ho! Can you help me count?', 'Hello there, little one! Ho ho ho!', 'Ho ho ho! Come count with me!'])], ['clip', 'count', null], ['kv', ['p-santas', Wk(thing[1]), 'p-tap-each'], clipURL.count ? "Santa's " + thing[1] + '! Tap each one.' : pick(["Let's count Santa's " + thing[1] + '!', 'Ho ho ho! How many ' + thing[1] + '?']) + ' Tap each one.']]);
@@ -799,6 +860,19 @@ function count() {
     $('#nums').innerHTML = shuffle([n].concat(near)).map(x => '<button data-n="' + x + '">' + x + '</button>').join('');
   };
   stage.onclick = e => {
+    const t = e.target;
+    if (t.closest('#cplay')) { if (mode !== 'play') { mode = 'play'; LS.set('countMode', mode); hush(); sfx.pop(); round(); } return; }
+    if (t.closest('#c20')) { if (mode !== 'twenty') { mode = 'twenty'; LS.set('countMode', mode); hush(); sfx.pop(); drawN(); } return; }
+    if (mode === 'twenty') {
+      if (t.closest('#bign')) { hush(); sfx.pop(); kv([Nk(numIdx + 1)], String(numIdx + 1)); return; }
+      const d = t.closest('#dots button');
+      if (d) { if (!d.classList.contains('done')) { tapped++; d.classList.add('done'); d.insertAdjacentHTML('beforeend', '<i>' + tapped + '</i>'); if (tapped === numIdx + 1) confetti(30); } sfx.tap(tapped * 2); hush(); kv([Nk(tapped)], String(tapped)); return; }
+      if (t.closest('#next')) { nSteps++; if (nSteps % 4 === 0) { addStar(); confetti(40); } goN(numIdx + 1); return; }
+      if (t.closest('#prev')) { goN(numIdx - 1); return; }
+      const sb = t.closest('#nstrip button'); if (sb) { goN(+sb.dataset.i); return; }
+      const a = t.closest('.av'); if (a) cute(a.dataset.who);
+      return;
+    }
     if (e.target.closest('#sleigh')) { hush(); sfx.pop(); say(pick(['Hello there, little one! Ho ho ho!', 'Ho ho ho! Can you help me count?']), 'santa'); return; }
     const o = e.target.closest('.obj');
     if (o) {
@@ -835,7 +909,7 @@ function count() {
     }
     const a = e.target.closest('.av'); if (a) cute(a.dataset.who);
   };
-  round();
+  if (mode === 'twenty') drawN(); else round();
 }
 
 /* Teach the baby toy: the toy gets things wrong, the child's character teaches */
@@ -1010,22 +1084,34 @@ function colors() {
 const SCREENS = { home, abc, find, count, teach, shapes, colors };
 
 /* ---------- play time and bedtime ---------- */
-let endAt = 0, warned = false;
+let endAt = 0, warned = false, nightRun = 0;
 function startSession() { endAt = set.minutes > 0 ? Date.now() + set.minutes * 60000 : 0; warned = false; locked = false; LS.set('locked', false); }
 function goodnight(quiet) {
   hush(); locked = true; LS.set('locked', true); LS.set('lockedDay', new Date().toDateString()); endAt = 0;
   $('#homeBtn').style.visibility = 'hidden';
   let dots = '';
   for (let i = 0; i < 46; i++) dots += '<span class="tw" style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 60).toFixed(1) + '%;animation-delay:' + (Math.random() * 2.4).toFixed(2) + 's"></span>';
-  night.innerHTML = dots + '<div class="moon"></div><p class="zz"><span>z</span><span>z</span><span>z</span></p><div class="bedroom">' + av('kid') + '<div class="bed">' + av('doll', 'sleep') + '<div class="blanket"></div></div></div><button class="wake" id="wake"><i></i>Grown-ups: hold to play again</button>';
+  night.innerHTML = dots + '<div class="moon"></div><p class="zz"><span>z</span><span>z</span><span>z</span></p><div class="bedroom">' + av('kid') + '<div class="bed">' + av('doll', 'drowsy') + '<div class="blanket"></div><p class="bz b1"><span>z</span><span>z</span><span>z</span></p></div>' + av('plum', 'lilly sleep') + '</div><button class="wake" id="wake"><i></i>Grown-ups: hold to play again</button>';
   night.hidden = false;
+  night.classList.remove('asleep');
+  /* the baby toy is drowsy first, then fast asleep after 30 seconds */
+  const nightId = ++nightRun;
+  const fallAsleep = soft => {
+    if (nightId !== nightRun || night.hidden || !locked) return;
+    night.classList.add('asleep');
+    const bed = night.querySelector('.bed'); if (bed) bed.classList.add('asleep');
+    night.querySelectorAll('.bed .av').forEach(a => { a.classList.remove('drowsy'); a.classList.add('sleep', 'asleep'); });
+    if (soft && !(window.speechSynthesis && speechSynthesis.speaking)) { sfx.twinkle(); say('Shhh... ' + set.doll + ' is fast asleep.', 'kid'); }
+  };
+  if (quiet) fallAsleep(false); else setTimeout(() => fallAsleep(true), 30000);
   const wk = $('#wake'); let wt = 0;
   wk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wk.classList.add('hold'); clearTimeout(wt); wt = setTimeout(() => { wk.classList.remove('hold'); hush(); locked = false; LS.set('locked', false); night.hidden = true; greeted = false; showStart(); }, 3000); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => wk.addEventListener(t, () => { clearTimeout(wt); wk.classList.remove('hold'); }));
   wk.addEventListener('contextmenu', e => e.preventDefault());
   night.onclick = e => {
     const a = e.target.closest('.av'); if (!a) return;
-    if (a.dataset.who === 'doll') say('Shhh... zzz... night night...', 'doll');
+    if (a.dataset.who === 'doll') say(a.classList.contains('asleep') ? 'Zzz... zzz...' : 'Yawn... night night, ' + set.mom + '...', 'doll');
+    else if (a.dataset.who === 'plum') { sfx.squeak(); say('Squeak... night night, ' + set.kid + '...', 'plum'); }
     else if (clipURL.night) playClip('night');
     else kv(['p-sweet-dreams'], 'Goodnight, ' + set.doll + '. Sweet dreams.');
   };
