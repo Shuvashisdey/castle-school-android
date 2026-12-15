@@ -17,12 +17,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - run: npm ci
       - run: npx cap sync android
       - run: chmod +x android/gradlew
       - name: Build test APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug || (echo "Retrying after a download error"; sleep 60; ./gradlew assembleDebug --refresh-dependencies)
       - uses: actions/upload-artifact@v4
         with:
           name: castle-school-test-apk
