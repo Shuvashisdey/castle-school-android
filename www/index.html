@@ -237,6 +237,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .btn.ghost{background:#f2e8f7;color:#4a1a5a}
 .foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:22px}
 .warn{color:#b0103f}
+.tpick{display:flex;gap:12px;margin:6px 0 10px}.tpick .tp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 14px;background:#fff;border:3px solid #f1d6e4;border-radius:18px;font:inherit;cursor:pointer}.tpick .tp img{width:72px;height:108px;object-fit:contain}.tpick .tp span{font-weight:700}.tpick .tp small{opacity:.7}.tpick .tp.on{border-color:#e0569b;background:#fff3f8;box-shadow:0 3px 10px rgba(224,86,155,.25)}
 .clip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#fff3f8;border-radius:14px;margin-bottom:8px}
 .clip .ct{flex:1 1 180px;font-weight:600}
 .clip .ok{color:var(--green);font-size:14px}
@@ -282,7 +283,8 @@ const LS = {
   set(k, v) { try { localStorage.setItem('cs_' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem('cs_' + k); } catch (e) {} }
 };
-const DEF = { kid: 'Lumi', doll: 'Mini', doll2: 'Leo', two: true, mom: 'Mommy', minutes: 15, voice: '', rate: 0.9, dollVoice: '', dollPitch: 1.65, kidPitch: 1.38 };
+const TEACHERS = { lumi: { name: 'Lumi', img: 'img/lumi.webp', boy: false, label: 'Girl' }, milo: { name: 'Milo', img: 'img/milo.webp', boy: true, label: 'Boy' } };
+const DEF = { teacher: 'lumi', kid: 'Lumi', doll: 'Mini', doll2: 'Leo', two: true, mom: 'Mommy', minutes: 15, voice: '', rate: 0.9, dollVoice: '', dollPitch: 1.65, kidPitch: 1.38 };
 const set = Object.assign({}, DEF, LS.get('settings', {}));
 const saveSet = () => LS.set('settings', set);
 let stars = LS.get('stars', 0), letterIdx = LS.get('letter', 0), countMax = LS.get('countMax', 5);
@@ -352,11 +354,12 @@ let voices = [];
 /* on Android each character gets its own device voice: bright girls' voices for the teacher, the baby toy and the mouse, a boy's voice for the second baby, a deep one for Santa */
 let nVoices = null, nLoading = false;
 function loadNativeVoices() { const T = NTTS(); if (!T || nVoices || nLoading) return; nLoading = true; try { T.getSupportedVoices().then(r => { nVoices = (r && r.voices) || []; }, () => { nVoices = []; }); } catch (e) { nVoices = []; } }
-const NV_PREF = { kid: ['tpf', 'sfg', 'iog', 'tpc', 'iob', 'smtf'], doll: ['iog', 'tpc', 'iob', 'sfg', 'tpf', 'smtf'], plum: ['iob', 'tpc', 'sfg', 'iog', 'tpf', 'smtf'], doll2: ['iol', 'tpd', 'iom', 'smtm'], santa: ['iom', 'tpd', 'iol', 'smtm'] };
+const tBoy = () => !!(TEACHERS[set.teacher] || {}).boy;
+const NV_PREF = { kidboy: ['tpd', 'iom', 'iol', 'smtm'], kid: ['tpf', 'sfg', 'iog', 'tpc', 'iob', 'smtf'], doll: ['iog', 'tpc', 'iob', 'sfg', 'tpf', 'smtf'], plum: ['iob', 'tpc', 'sfg', 'iog', 'tpf', 'smtf'], doll2: ['iol', 'tpd', 'iom', 'smtm'], santa: ['iom', 'tpd', 'iol', 'smtm'] };
 function nvIndex(who) {
   if (!nVoices || !nVoices.length) return -1;
   const us = nVoices.map((v, i) => [v, i]).filter(([v]) => /^en[-_]us/i.test(v.lang || ''));
-  const prefs = NV_PREF[who] || NV_PREF.kid;
+  const prefs = (who === 'kid' && tBoy() ? NV_PREF.kidboy : NV_PREF[who]) || NV_PREF.kid;
   for (const local of [true, false]) for (const p of prefs) {
     const f = us.find(([v]) => ((v.name || '') + ' ' + (v.voiceURI || '')).toLowerCase().indexOf(p) >= 0 && (!local || (v.localService !== false && !/network/i.test(v.name || ''))));
     if (f) return f[1];
@@ -369,7 +372,11 @@ setTimeout(loadNativeVoices, 400); setTimeout(loadNativeVoices, 2500);
 const isAna = v => !!v && /\bAna\b/.test(v.name) && /^en[-_]us/i.test(v.lang);
 function pickVoice(who) {
   if (!voices.length) return null;
-  if (who === 'kid') { if (set.kidVoice) { const v = voices.find(v => v.name === set.kidVoice); if (v) return v; } else { const a = voices.find(isAna); if (a) return a; } }
+  if (who === 'kid') { if (set.kidVoice) { const v = voices.find(v => v.name === set.kidVoice); if (v) return v; } else if (!tBoy()) { const a = voices.find(isAna); if (a) return a; } }
+  if (who === 'kid' && tBoy() && !set.kidVoice) {
+    const us = voices.filter(v => /^en[-_]us/i.test(v.lang));
+    for (const p of ['Guy', 'Andrew', 'Christopher', 'Eric', 'Mark', 'David', 'Male']) { const v = us.find(v => v.name.includes(p) && !/Natural|Online|Neural/.test(v.name)) || us.find(v => v.name.includes(p)); if (v) return v; }
+  }
   if (who === 'santa') {
     const en = voices.filter(v => /^en/i.test(v.lang)), us = en.filter(v => /^en[-_]us/i.test(v.lang));
     const male = ['Guy','Christopher','Andrew','Brian','Davis','Eric','Roger','Steffan','Tony','Jason','Aaron','Evan','Tom','Alex','Daniel','Male'];
@@ -418,7 +425,7 @@ function say(text, who) {
       else {
         /* cuter: a little higher and a touch slower, so the words stay clear */
         rate = who === 'doll2' ? Math.max(0.7, set.rate * 0.95) : who === 'doll' ? Math.min(1.2, set.rate * 1.05) : who === 'plum' ? Math.min(1.25, set.rate * 1.12) : who === 'kid' ? Math.max(0.6, set.rate * (ana ? 0.9 : 0.93)) : set.rate;
-        pitch = who === 'doll2' ? ((T ? ni >= 0 : boyV) ? 1.6 : 1.5) : who === 'doll' ? Math.max(1, Math.min(1.95, set.dollPitch + 0.1 - (natural ? 0.15 : 0))) : who === 'plum' ? 1.85 : who === 'kid' ? (ana ? Math.max(0.9, Math.min(1.3, 1.05 + (set.kidPitch - 1.38) * 0.5)) : Math.min(1.6, set.kidPitch + 0.1)) : 1.2;
+        pitch = who === 'doll2' ? ((T ? ni >= 0 : boyV) ? 1.6 : 1.5) : who === 'doll' ? Math.max(1, Math.min(1.95, set.dollPitch + 0.1 - (natural ? 0.15 : 0))) : who === 'plum' ? 1.85 : who === 'kid' ? (ana ? Math.max(0.9, Math.min(1.3, 1.05 + (set.kidPitch - 1.38) * 0.5)) : tBoy() ? Math.min(1.6, set.kidPitch + 0.05) : Math.min(1.6, set.kidPitch + 0.1)) : 1.2;
       }
       if (who === 'doll') try { sfx.toy(); } catch (e) {}
       if (T) { mark(who, true); T.speak(Object.assign({ text, lang: 'en-US', rate, pitch, volume: 1, category: 'ambient' }, ni >= 0 ? { voice: ni } : {})).then(done, done); }
@@ -666,7 +673,7 @@ const balloon = c => '<svg viewBox="0 0 100 140"><path d="M50 4C24 4 8 26 8 50c0
 const BCOL = ['#ff4f9a','#8a55ff','#2a8cff'];
 
 const POSES = [['idle', 'Standing'], ['talk', 'Talking'], ['wave', 'Waving'], ['cheer', 'Happy'], ['sleep', 'Sleeping']];
-const BUILTIN = { kid_idle: 'img/lumi.webp', castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp', doll_sleep: 'img/mini_sleep.webp', doll2_idle: 'img/leo.webp', doll2_sleep: 'img/leo_sleep.webp' };
+const BUILTIN = { get kid_idle() { return (TEACHERS[set.teacher] || TEACHERS.lumi).img; }, castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp', doll_sleep: 'img/mini_sleep.webp', doll2_idle: 'img/leo.webp', doll2_sleep: 'img/leo_sleep.webp' };
 const mediaURL = Object.assign({}, BUILTIN), mediaVid = {};
 const own = k => !!mediaURL[k] && mediaURL[k] !== BUILTIN[k];
 /* a face photo on the drawn body wins over a built-in picture, but not over the family's own pictures */
@@ -1176,13 +1183,29 @@ function leftText() {
 }
 
 /* ---------- start screen ---------- */
+function teacherPick() {
+  return '<div class="tpick" role="group" aria-label="Pick a teacher">' + Object.keys(TEACHERS).map(k => '<button type="button" class="tp' + (set.teacher === k ? ' on' : '') + '" data-teacher="' + k + '" aria-pressed="' + (set.teacher === k) + '"><img src="' + TEACHERS[k].img + '" alt=""><span>' + TEACHERS[k].name + '</span><small>' + TEACHERS[k].label + '</small></button>').join('') + '</div>';
+}
+function pickTeacher(k) {
+  if (!TEACHERS[k] || set.teacher === k) return;
+  const old = TEACHERS[set.teacher] || TEACHERS.lumi;
+  set.teacher = k; if (!set.kid || set.kid === old.name) set.kid = TEACHERS[k].name; saveSet();
+  if (!mediaURL.kid_idle || mediaURL.kid_idle === old.img) mediaURL.kid_idle = TEACHERS[k].img;
+  document.querySelectorAll('.av[data-who="kid"]').forEach(el => { if (!el.closest('.tpick')) el.outerHTML = av('kid'); });
+  document.querySelectorAll('.tpick .tp').forEach(b => { const on = b.dataset.teacher === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const u = $('#uKid'); if (u) u.placeholder = set.kid;
+  if (!panel.hidden) renderPanel();
+  say("Hi! I'm " + set.kid + '!', 'kid');
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-teacher]'); if (b) pickTeacher(b.dataset.teacher); });
 function showSetup() {
   startEl.innerHTML = '<div class="sheet"><h2>Welcome to Castle School</h2><p class="note">For grown-ups. Your child&rsquo;s own character teaches a baby toy their letters, numbers, shapes and colors. Everything stays on this device.</p>' +
+    '<h3>Pick a teacher</h3>' + teacherPick() + '<p class="note">You can also make the teacher look like your child later.</p>' +
     '<div class="fld"><label>Child\'s name<input id="uKid" autocomplete="off"></label><label>Baby toy\'s name<input id="uDoll" autocomplete="off"></label><label>Baby toy calls you<select id="uMom">' +
     ['Mommy', 'Daddy', 'Mama', 'Papa', 'Grandma', 'Grandpa'].map(m => '<option>' + m + '</option>').join('') + '</select></label></div>' +
     '<p><button class="btn" id="uMake">Make our characters</button><button class="btn ghost" id="uSkip">Start with the castle characters</button></p>' +
     '<p class="note">You can change all of this later. Press and hold the lock at the top left for 3 seconds.</p></div>';
-  $('#uDoll').value = set.doll; $('#uMom').value = set.mom;
+  $('#uDoll').value = set.doll; $('#uMom').value = set.mom; $('#uKid').placeholder = set.kid;
   startEl.hidden = false;
 }
 function finishSetup(make) {
@@ -1223,7 +1246,7 @@ const PROMPT = {
 function charBlock(w) {
   const nm = w === 'kid' ? set.kid : w === 'doll2' ? set.doll2 : set.doll;
   const anyOwn = POSES.some(([p]) => own(w + '_' + p)) || !!photos[w];
-  return '<div class="charhead">' + av(w) + '<p class="note">' + (w === 'kid' ? 'The teacher is your child&rsquo;s own character. It teaches the baby toy in every game.' : w === 'doll2' ? 'The second baby takes turns with ' + esc(set.doll) + ' as the learner. Use another doll, teddy or toy.' : 'The baby toy is the one your child teaches. Use a favorite doll, teddy or toy.') + '</p></div>' +
+  return '<div class="charhead">' + av(w) + '<p class="note">' + (w === 'kid' ? 'The teacher is your child&rsquo;s own character. It teaches the baby toy in every game.</p></div><p class="note">Built-in teacher:</p>' + teacherPick() + '<div><p class="note">To make the teacher look like your child, use the steps below.' : w === 'doll2' ? 'The second baby takes turns with ' + esc(set.doll) + ' as the learner. Use another doll, teddy or toy.' : 'The baby toy is the one your child teaches. Use a favorite doll, teddy or toy.') + '</p></div>' +
     '<details class="mk"' + (anyOwn ? '' : ' open') + '><summary>Make ' + esc(nm) + ' with your AI app</summary><ol>' +
     '<li>Open ChatGPT or Gemini on your phone and add a clear photo of ' + (w === 'kid' ? 'your child' : 'the toy') + '.</li>' +
     '<li>Copy this request and send it with the photo.</li></ol>' +
