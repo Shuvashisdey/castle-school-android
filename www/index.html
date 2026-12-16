@@ -284,8 +284,10 @@ const LS = {
   del(k) { try { localStorage.removeItem('cs_' + k); } catch (e) {} }
 };
 const TEACHERS = { lumi: { name: 'Lumi', img: 'img/lumi.webp', boy: false, label: 'Girl' }, milo: { name: 'Milo', img: 'img/milo.webp', boy: true, label: 'Boy' } };
-const DEF = { teacher: 'lumi', kid: 'Lumi', doll: 'Mini', doll2: 'Leo', two: true, mom: 'Mommy', minutes: 15, voice: '', rate: 0.9, dollVoice: '', dollPitch: 1.65, kidPitch: 1.38 };
+const DEF = { teacher: 'lumi', kid: 'Lumi', doll: 'Pip', doll2: 'Bo', two: true, mom: 'Mommy', minutes: 15, voice: '', rate: 0.9, dollVoice: '', dollPitch: 1.65, kidPitch: 1.38 };
 const set = Object.assign({}, DEF, LS.get('settings', {}));
+if (set.doll === 'Mini') set.doll = DEF.doll;
+if (set.doll2 === 'Leo') set.doll2 = DEF.doll2;
 const saveSet = () => LS.set('settings', set);
 let stars = LS.get('stars', 0), letterIdx = LS.get('letter', 0), countMax = LS.get('countMax', 5);
 let locked = LS.get('locked', false);
@@ -673,7 +675,7 @@ const balloon = c => '<svg viewBox="0 0 100 140"><path d="M50 4C24 4 8 26 8 50c0
 const BCOL = ['#ff4f9a','#8a55ff','#2a8cff'];
 
 const POSES = [['idle', 'Standing'], ['talk', 'Talking'], ['wave', 'Waving'], ['cheer', 'Happy'], ['sleep', 'Sleeping']];
-const BUILTIN = { get kid_idle() { return (TEACHERS[set.teacher] || TEACHERS.lumi).img; }, castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp', doll_sleep: 'img/mini_sleep.webp', doll2_idle: 'img/leo.webp', doll2_sleep: 'img/leo_sleep.webp' };
+const BUILTIN = { get kid_idle() { return (TEACHERS[set.teacher] || TEACHERS.lumi).img; }, castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/pip.webp', doll_sleep: 'img/pip_sleep.webp', doll2_idle: 'img/bo.webp', doll2_sleep: 'img/bo_sleep.webp' };
 const mediaURL = Object.assign({}, BUILTIN), mediaVid = {};
 const own = k => !!mediaURL[k] && mediaURL[k] !== BUILTIN[k];
 /* a face photo on the drawn body wins over a built-in picture, but not over the family's own pictures */
@@ -769,7 +771,7 @@ function cute(who) {
   const lines = who === 'doll2'
     ? ['Hee hee! Boop!', 'Goo goo! Hi ' + set.mom + '!', 'Teach me ' + set.mom + '!', 'Again! Again!', 'I love you ' + set.mom + '!', 'I am ' + set.doll2 + '! Hee hee!']
     : who === 'doll'
-    ? ['Hee hee! That tickles!', 'I love you ' + set.mom + '!', 'Can we play more?', 'Boop! Hee hee!', "I'm a little princess baby!", 'Teach me ' + set.mom + '!']
+    ? ['Hee hee! That tickles!', 'I love you ' + set.mom + '!', 'Can we play more?', 'Boop! Hee hee!', "I'm your little buddy!", 'Teach me ' + set.mom + '!']
     : ["I'm " + set.kid + ', the teacher!', both() + (set.two ? ' are my babies!' : ' is my baby!'), "Let's learn, " + pn() + '!', 'Good job, ' + pn() + '!'];
   const own = who === 'doll2' ? [] : (who === 'kid' ? ['teacher', 'love', 'hello', 'yay'] : ['m_giggle', 'm_love', 'm_hi', 'm_thanks']).filter(k => clipURL[k] && (who === 'kid' ? hasClip(k) : true));
   if (own.length && Math.random() < 0.75) { if (curAudio) { try { curAudio.pause(); } catch (e) {} } playClip(pick(own)); return; }
@@ -840,7 +842,7 @@ function abc() {
   draw();
 }
 
-/* Find the letter: Mini lost a letter at the royal ball */
+/* Find the letter: the baby toy lost a letter at the royal ball */
 let findOK = 0;
 function find() {
   let target, tries, busy;
@@ -1038,7 +1040,7 @@ function teach() {
   round();
 }
 
-/* Shape garden: find the shape Mini needs */
+/* Shape garden: find the shape the baby toy needs */
 const SHAPES = [
   ['circle', '<circle cx="50" cy="50" r="42"/>', 'round, like a ball'],
   ['square', '<rect x="10" y="10" width="80" height="80" rx="5"/>', 'four sides that are all the same'],
@@ -1086,7 +1088,7 @@ function shapes() {
   round();
 }
 
-/* Paint the flag: find the color Mini asks for */
+/* Paint the flag: find the color the baby toy asks for */
 const PAINTS = [
   ['red', '#e8313a', 'an apple'], ['blue', '#2a6cff', 'the sky'], ['yellow', '#ffd21f', 'the sun'],
   ['green', '#2fb84a', 'grass'], ['orange', '#ff8a1f', 'an orange'], ['purple', '#8a4be0', 'grapes'],
