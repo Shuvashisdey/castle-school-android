@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .castimg img,.castimg video{width:100%;height:100%;object-fit:contain;display:block}
 .cstars{position:absolute;left:0;right:0;top:0;display:flex;justify-content:center;gap:2px;font-size:clamp(14px,3.4vmin,28px);line-height:1}
 .cst{color:#fff8;text-shadow:0 1px 2px #0004}.cst.on{color:#ffd23f;text-shadow:0 0 8px #ffe680,0 1px 2px #0004;animation:pulse 2.4s ease-in-out infinite}
-.cwrap{position:relative;height:100%;max-height:48vh;max-width:58%;display:flex;align-items:flex-end;justify-content:center}
+.cwrap{position:relative;height:100%;max-height:48vh;max-width:58%;min-width:0;flex:0 1 auto;display:flex;align-items:flex-end;justify-content:center}
 .hero .cwrap .av.mascot{position:absolute;width:27%;left:36.5%;bottom:-3%;margin:0}
 .av svg{filter:drop-shadow(0 5px 5px #0002)}
 .board>.av.lilly{position:absolute;bottom:-4px;width:clamp(58px,11vmin,96px);z-index:2;animation:peek .7s cubic-bezier(.3,1.6,.5,1) both}.board>.av.lilly.l{left:10px}.board>.av.lilly.r{right:10px}.av.lilly.hop{animation:mhop .6s ease 2}.av.lilly.tap{animation:mwig .5s ease}
@@ -111,7 +111,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 /* games */
 .game{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:stretch;min-height:0}
 .cast{display:flex;flex-direction:column;justify-content:center;gap:14px;align-items:center}
-.cast .av{width:clamp(78px,17vmin,160px)}.cast .babies{display:flex;gap:4px;align-items:flex-end;justify-content:center}.cast .babies .av{width:clamp(56px,11vmin,112px);opacity:.85}.cast .babies .av.on{width:clamp(70px,14vmin,140px);opacity:1}.hero .hbabies{display:flex;align-items:flex-end;gap:2px}.hero .hbabies .av{width:clamp(70px,15vmin,160px)}
+.cast .av{width:clamp(78px,17vmin,160px)}.cast .babies{display:flex;gap:4px;align-items:flex-end;justify-content:center}.cast .babies .av{width:clamp(56px,11vmin,112px);opacity:.85}.cast .babies .av.on{width:clamp(70px,14vmin,140px);opacity:1}.hero .hbabies{display:flex;align-items:flex-end;gap:0;flex:none;margin-left:-4%;margin-right:4%}.hero .hbabies .av{width:clamp(64px,14vmin,150px)}.hero .hbabies .av+.av{margin-left:calc(-1 * clamp(10px,3vmin,24px))}.hero>.av:last-child{margin-left:-3%;margin-right:4%}
 @media (orientation:portrait){.game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.cast{flex-direction:row}.cast .av{width:clamp(78px,22vw,140px)}}
 .board{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.5vmin,22px);background:#ffffffa6;border-radius:34px;padding:14px;min-height:0;overflow:hidden}
 .board.snow{background:linear-gradient(#d8eeff,#fff) ;box-shadow:inset 0 -26px 0 #fff;padding-top:clamp(90px,21vmin,170px)}
