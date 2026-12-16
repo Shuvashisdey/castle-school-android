@@ -282,7 +282,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem('cs_' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem('cs_' + k); } catch (e) {} }
 };
-const DEF = { kid: 'Sunny', doll: 'Mini', doll2: 'Leo', two: true, mom: 'Mommy', minutes: 15, voice: '', rate: 0.9, dollVoice: '', dollPitch: 1.65, kidPitch: 1.38 };
+const DEF = { kid: 'Lumi', doll: 'Mini', doll2: 'Leo', two: true, mom: 'Mommy', minutes: 15, voice: '', rate: 0.9, dollVoice: '', dollPitch: 1.65, kidPitch: 1.38 };
 const set = Object.assign({}, DEF, LS.get('settings', {}));
 const saveSet = () => LS.set('settings', set);
 let stars = LS.get('stars', 0), letterIdx = LS.get('letter', 0), countMax = LS.get('countMax', 5);
@@ -639,7 +639,7 @@ const balloon = c => '<svg viewBox="0 0 100 140"><path d="M50 4C24 4 8 26 8 50c0
 const BCOL = ['#ff4f9a','#8a55ff','#2a8cff'];
 
 const POSES = [['idle', 'Standing'], ['talk', 'Talking'], ['wave', 'Waving'], ['cheer', 'Happy'], ['sleep', 'Sleeping']];
-const BUILTIN = { castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp', doll_sleep: 'img/mini_sleep.webp', doll2_idle: 'img/leo.webp', doll2_sleep: 'img/leo_sleep.webp' };
+const BUILTIN = { kid_idle: 'img/lumi.webp', castle: 'img/castle.webp', plum_idle: 'img/plum.webp', doll_idle: 'img/mini.webp', doll_sleep: 'img/mini_sleep.webp', doll2_idle: 'img/leo.webp', doll2_sleep: 'img/leo_sleep.webp' };
 const mediaURL = Object.assign({}, BUILTIN), mediaVid = {};
 const own = k => !!mediaURL[k] && mediaURL[k] !== BUILTIN[k];
 /* a face photo on the drawn body wins over a built-in picture, but not over the family's own pictures */
