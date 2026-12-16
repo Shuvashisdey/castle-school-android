@@ -349,8 +349,23 @@ const hasTTS = 'speechSynthesis' in window;
 let ttsPlug = null;
 const NTTS = () => { const c = window.Capacitor; if (!c || !c.isNativePlatform || !c.isNativePlatform()) return null; if (!ttsPlug) { try { ttsPlug = (c.Plugins && c.Plugins.TextToSpeech) || (c.registerPlugin ? c.registerPlugin('TextToSpeech') : null); } catch (e) { ttsPlug = null; } } return ttsPlug; };
 let voices = [];
+/* on Android each character gets its own device voice: bright girls' voices for the teacher, the baby toy and the mouse, a boy's voice for the second baby, a deep one for Santa */
+let nVoices = null, nLoading = false;
+function loadNativeVoices() { const T = NTTS(); if (!T || nVoices || nLoading) return; nLoading = true; try { T.getSupportedVoices().then(r => { nVoices = (r && r.voices) || []; }, () => { nVoices = []; }); } catch (e) { nVoices = []; } }
+const NV_PREF = { kid: ['tpf', 'sfg', 'iog', 'tpc', 'iob', 'smtf'], doll: ['iog', 'tpc', 'iob', 'sfg', 'tpf', 'smtf'], plum: ['iob', 'tpc', 'sfg', 'iog', 'tpf', 'smtf'], doll2: ['iol', 'tpd', 'iom', 'smtm'], santa: ['iom', 'tpd', 'iol', 'smtm'] };
+function nvIndex(who) {
+  if (!nVoices || !nVoices.length) return -1;
+  const us = nVoices.map((v, i) => [v, i]).filter(([v]) => /^en[-_]us/i.test(v.lang || ''));
+  const prefs = NV_PREF[who] || NV_PREF.kid;
+  for (const local of [true, false]) for (const p of prefs) {
+    const f = us.find(([v]) => ((v.name || '') + ' ' + (v.voiceURI || '')).toLowerCase().indexOf(p) >= 0 && (!local || (v.localService !== false && !/network/i.test(v.name || ''))));
+    if (f) return f[1];
+  }
+  return -1;
+}
 function loadVoices() { try { voices = hasTTS ? (speechSynthesis.getVoices() || []) : []; } catch (e) { voices = []; } }
 if (hasTTS) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {} }
+setTimeout(loadNativeVoices, 400); setTimeout(loadNativeVoices, 2500);
 const isAna = v => !!v && /\bAna\b/.test(v.name) && /^en[-_]us/i.test(v.lang);
 function pickVoice(who) {
   if (!voices.length) return null;
@@ -361,6 +376,14 @@ function pickVoice(who) {
     for (const p of male) { const v = us.find(v => v.name.includes(p)) || en.find(v => v.name.includes(p) && !/Fred|Albert|Bad|Bells|Bubbles|Cellos|Good|Jester|Organ|Trinoids|Whisper|Zarvox|Junior|Ralph/.test(v.name)); if (v) return v; }
   }
   if (who === 'doll' && set.dollVoice) { const v = voices.find(v => v.name === set.dollVoice); if (v) return v; }
+  if (who === 'doll2') {
+    const us = voices.filter(v => /^en[-_]us/i.test(v.lang));
+    for (const p of ['David', 'Mark', 'Guy', 'Christopher', 'Andrew', 'Eric', 'Male']) { const v = us.find(v => v.name.includes(p) && !/Natural|Online|Neural/.test(v.name)) || us.find(v => v.name.includes(p)); if (v) return v; }
+  }
+  if (who === 'plum') {
+    const us = voices.filter(v => /^en[-_]us/i.test(v.lang) && !isAna(v));
+    for (const p of ['Zira', 'Samantha', 'Google US English', 'Jenny', 'Aria']) { const v = us.find(v => v.name.includes(p) && !/Natural|Online|Neural/.test(v.name)); if (v) return v; }
+  }
   if ((who === 'doll' && !set.voice) || who === 'doll2') {
     const us = voices.filter(v => /^en[-_]us/i.test(v.lang) && !isAna(v));
     /* toy voice: plain voices take a high pitch cleanly, so try them first */
@@ -383,18 +406,22 @@ function say(text, who) {
     const T = NTTS();
     if (!hasTTS && !T) { mark(who, true); setTimeout(done, 700 + text.length * 55); return; }
     try {
-      if (who === 'santa') text = text.replace(/Ho ho ho/g, 'Ho! Ho! Ho!');
+      if (who === 'santa') text = text.replace(/Ho ho ho!?/g, 'Ho! Ho! Ho!');
       const v = T ? null : pickVoice(who);
       const ana = who === 'kid' && isAna(v);
       const natural = !!v && /Natural|Online|Neural|Enhanced|Premium/.test(v.name);
       let rate, pitch;
-      if (who === 'santa') { const male = !!v && /Guy|Christopher|Andrew|Brian|Davis|Eric|Roger|Steffan|Tony|Jason|Aaron|Evan|Tom|Alex|Daniel|Male/.test(v.name); rate = Math.max(0.6, set.rate * 0.88); pitch = male ? 0.9 : 0.75; }
+      if (T) loadNativeVoices();
+      const ni = T ? nvIndex(who) : -1;
+      const boyV = !!v && /David|Mark|Guy|Christopher|Andrew|Eric|Male/.test(v.name);
+      if (who === 'santa') { const male = T ? ni >= 0 : !!v && /Guy|Christopher|Andrew|Brian|Davis|Eric|Roger|Steffan|Tony|Jason|Aaron|Evan|Tom|Alex|Daniel|Male/.test(v.name); rate = Math.max(0.6, set.rate * 0.88); pitch = male ? 0.85 : 0.75; }
       else {
-        rate = who === 'doll2' ? Math.max(0.7, set.rate * 0.95) : who === 'doll' ? Math.min(1.2, set.rate * 1.1) : who === 'kid' ? Math.max(0.6, set.rate * (ana ? 0.9 : 0.95)) : set.rate;
-        pitch = who === 'doll2' ? 1.45 : who === 'doll' ? Math.max(1, Math.min(1.9, set.dollPitch - (natural ? 0.15 : 0))) : who === 'plum' ? 1.55 : who === 'kid' ? (ana ? Math.max(0.9, Math.min(1.25, 1 + (set.kidPitch - 1.38) * 0.5)) : Math.min(1.5, set.kidPitch)) : 1.2;
+        /* cuter: a little higher and a touch slower, so the words stay clear */
+        rate = who === 'doll2' ? Math.max(0.7, set.rate * 0.95) : who === 'doll' ? Math.min(1.2, set.rate * 1.05) : who === 'plum' ? Math.min(1.25, set.rate * 1.12) : who === 'kid' ? Math.max(0.6, set.rate * (ana ? 0.9 : 0.93)) : set.rate;
+        pitch = who === 'doll2' ? ((T ? ni >= 0 : boyV) ? 1.6 : 1.5) : who === 'doll' ? Math.max(1, Math.min(1.95, set.dollPitch + 0.1 - (natural ? 0.15 : 0))) : who === 'plum' ? 1.85 : who === 'kid' ? (ana ? Math.max(0.9, Math.min(1.3, 1.05 + (set.kidPitch - 1.38) * 0.5)) : Math.min(1.6, set.kidPitch + 0.1)) : 1.2;
       }
       if (who === 'doll') try { sfx.toy(); } catch (e) {}
-      if (T) { mark(who, true); T.speak({ text, lang: 'en-US', rate, pitch, volume: 1, category: 'ambient' }).then(done, done); }
+      if (T) { mark(who, true); T.speak(Object.assign({ text, lang: 'en-US', rate, pitch, volume: 1, category: 'ambient' }, ni >= 0 ? { voice: ni } : {})).then(done, done); }
       else {
         const u = new SpeechSynthesisUtterance(text);
         if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
@@ -1356,7 +1383,7 @@ panel.addEventListener('click', e => {
   const pl = t.closest('[data-play]'); if (pl) { hush(); playClip(pl.dataset.play); return; }
   const uc = t.closest('[data-unclip]'); if (uc) { removeClip(uc.dataset.unclip); return; }
   const up = t.closest('[data-unpose]'); if (up) { removePose(up.dataset.unpose); return; }
-  if (t.closest('#test')) { hush(); talk([['kid', "Hi! I'm " + set.kid + '.'], ['doll', "And I'm " + set.doll + '! Hee hee!'], ['santa', 'Ho ho ho! Come count with me!']]); return; }
+  if (t.closest('#test')) { hush(); const was = pupil; pupil = 'doll'; talk([['kid', "Hi! I'm " + set.kid + '.'], ['doll', "And I'm " + set.doll + '! Hee hee!']].concat(set.two ? [['doll2', "I'm " + set.doll2 + '! Let\'s play!']] : [], [['plum', "Squeak! I'm " + MASCOT + '!'], ['santa', 'Ho ho ho! Come count with me!']])).then(() => { pupil = was; }); return; }
   if (t.closest('#fresh')) { startSession(); night.hidden = true; closePanel(true); return; }
   if (t.closest('#sleepNow')) { panel.hidden = true; goodnight(false); return; }
   if (t.closest('#reset')) {
