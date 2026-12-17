@@ -1269,7 +1269,7 @@ function finishSetup(make) {
   if (make) { openPanel(); const c = $('#chars'); if (c && c.scrollIntoView) c.scrollIntoView(); }
 }
 function showStart() {
-  startEl.innerHTML = '<div class="startcast">' + av('kid') + av('doll') + (set.two ? av('doll2') : '') + '</div><h1>' + esc(set.kid) + "'s Castle School</h1>" +
+  startEl.innerHTML = '<div class="startcast">' + av('kid') + av('doll') + (set.two ? av('doll2') : '') + '</div><h1>Tiny Teacher ' + esc(set.kid) + '</h1>' +
     '<button class="play" id="play"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M7 4l13 8-13 8z" fill="#fff"/></svg>Play</button>';
   startEl.hidden = false;
 }
