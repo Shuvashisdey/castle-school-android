@@ -408,12 +408,56 @@ function pickVoice(who) {
 }
 let scene = 0;
 function mark(who, on) { document.querySelectorAll('.av[data-who="' + who + '"]').forEach(e => e.classList.toggle('talk', on)); }
+/* studio voices for the built-in characters: recorded lines kept inside the app (audio/<voice>/).
+   A line plays recorded only when every sentence in it was recorded; anything else (a renamed toy, another grown-up name) uses the device voice. */
+const VB = {}, VB_ASKED = {};
+const vbNorm = s => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function vbLoad(k) { if (VB[k] || VB_ASKED[k]) return; VB_ASKED[k] = true; try { fetch('audio/' + k + '/map.json').then(r => r.ok ? r.json() : null).then(m => { if (m) VB[k] = m; }, () => {}); } catch (e) {} }
+function vbBank(who) {
+  if (who === 'santa') return 'santa';
+  if (who === 'kid') { const t = TEACHERS[set.teacher]; return t && set.kid === t.name ? set.teacher : null; }
+  if (who === 'doll') return set.doll === DEF.doll ? 'pip' : null;
+  if (who === 'doll2') return set.doll2 === DEF.doll2 ? 'bo' : null;
+  return null;
+}
+function vbFiles(text, who) {
+  const k = vbBank(who); if (!k) return null;
+  const m = VB[k]; if (!m) { vbLoad(k); return null; }
+  const w = m[vbNorm(text)]; if (w) return ['audio/' + k + '/' + w];
+  const out = [];
+  for (const part of text.split(/(?<=[!?]|[^.]\.)\s+/)) { if (!vbNorm(part)) continue; const f = m[vbNorm(part)]; if (!f) return null; out.push('audio/' + k + '/' + f); }
+  return out.length ? out : null;
+}
+['lumi', 'milo', 'pip', 'bo', 'santa'].forEach(vbLoad);
+function vpick(who, arr) {
+  const ws = who === 'doll' ? ['doll', 'doll2'] : [who];
+  const ok = arr.filter(t => ws.every(w => !vbBank(w) || vbFiles(t, w)));
+  return pick(ok.length ? ok : arr);
+}
+function playFiles(files, who, done) {
+  const my = scene; mark(who, true);
+  (async () => {
+    for (const f of files) {
+      if (my !== scene) break;
+      await new Promise(r => {
+        let ok = false; const a = new Audio(f); curAudio = a;
+        const e = () => { if (ok) return; ok = true; if (curAudio === a) curAudio = null; r(); };
+        a.onended = a.onerror = a.onpause = e;
+        try { const p = a.play(); if (p && p.catch) p.catch(e); } catch (x) { e(); }
+        setTimeout(e, 12000);
+      });
+    }
+    done();
+  })();
+}
 function say(text, who) {
   who = who || 'kid';
   if (who === 'doll') who = pupil;
   return new Promise(res => {
     let fin = false;
     const done = () => { if (fin) return; fin = true; mark(who, false); res(); };
+    const files = vbFiles(text, who);
+    if (files) { playFiles(files, who, done); return; }
     const T = NTTS();
     if (!hasTTS && !T) { mark(who, true); setTimeout(done, 700 + text.length * 55); return; }
     try {
@@ -805,7 +849,7 @@ function home() {
     greeted = true;
     talk([['plum', "Squeak! Welcome to the castle! I'm " + MASCOT + '!'], ['clip', 'hello', "Hi! I'm " + set.kid + ". Let's play!"], ['clip', 'm_hi', 'Yay! Hi ' + set.mom + '! Pick a game!']]);
   } else {
-    talk([['doll', pick(['What should we play next?', 'Pick a door ' + set.mom + '!', 'Let\'s play again!'])]]);
+    talk([['doll', vpick('doll', ['What should we play next?', 'Pick a door ' + set.mom + '!', 'Let\'s play again!'])]]);
   }
 }
 
@@ -824,7 +868,7 @@ function abc() {
   const intro = () => {
     const Lt = L[letterIdx][0], nm = nameOf(Lt), word = curWord(Lt)[0], snd = soundOf(Lt, word);
     hush();
-    const echo = pick([nm + ' is for ' + word + '!', cap(word) + '! I like that one!', 'Yay, ' + word + '!']);
+    const echo = vpick('doll', [nm + ' is for ' + word + '!', cap(word) + '! I like that one!', 'Yay, ' + word + '!']);
     talk([['kv', sayX(Lt, word) ? [Lk(Lt), Lk(Lt), 'p-x-end', Wk(word)] : [Lk(Lt), Lk(Lt), 'p-is-for', Wk(word)], nm + '. ' + (snd ? nm + ' says ' + snd + '. ' : '') + (sayX(Lt, word) || nm + ' is for ' + word) + '!'], ['doll', echo]]);
   };
   const go = i => { letterIdx = (i + 26) % 26; LS.set('letter', letterIdx); nextWord(L[letterIdx][0]); sfx.tap(letterIdx % 12); draw(); };
@@ -857,7 +901,7 @@ function find() {
     stage.innerHTML = '<section class="game">' + cast() + '<div class="board ball"><button class="sign" id="sign" aria-label="Letter ' + target[0] + '">' + target[0] + '</button><div class="opts">' +
       opts.map((o, i) => '<button class="bal" data-l="' + o[0] + '" aria-label="' + o[0] + '">' + balloon(BCOL[i]) + '<b>' + o[0] + '</b></button>').join('') + '</div></div></section>';
     const nm = nameOf(target[0]);
-    talk([['clip', 'm_help', pick(['Help! I lost my letter ' + nm + '!', 'Oh no! Where did my ' + nm + ' go?', 'I need the letter ' + nm + ' for the royal ball!'])], ['doll', 'Can you find ' + nm + ' ' + set.mom + '?']]);
+    talk([['clip', 'm_help', vpick('doll', ['Help! I lost my letter ' + nm + '!', 'Oh no! Where did my ' + nm + ' go?', 'I need the letter ' + nm + ' for the royal ball!'])], ['doll', 'Can you find ' + nm + ' ' + set.mom + '?']]);
   };
   stage.onclick = e => {
     const b = e.target.closest('.bal');
@@ -866,7 +910,7 @@ function find() {
       if (b.dataset.l === target[0]) {
         busy = true; hush(); b.classList.add('pop'); sfx.pop(); sfx.yay(); confetti();
         findOK++; if (findOK % 3 === 0) addStar();
-        talk([['clip', 'found', null], ['kv', [Lk(target[0])], hasClip('found') ? nm + '!' : pick(['Yay! That\'s ' + nm + '!', 'Found it! ' + nm + '!', 'Here it is! ' + nm + '!'])], ['doll', pick(['Yay! You found ' + nm + '!', 'You found ' + nm + '!', 'Yay! That\'s my ' + nm + '!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']])
+        talk([['clip', 'found', null], ['kv', [Lk(target[0])], hasClip('found') ? nm + '!' : pick(['Yay! That\'s ' + nm + '!', 'Found it! ' + nm + '!', 'Here it is! ' + nm + '!'])], ['doll', vpick('doll', ['Yay! You found ' + nm + '!', 'You found ' + nm + '!', 'Yay! That\'s my ' + nm + '!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']])
           .then(ok => { if (ok) later(round, 400); });
       } else {
         tries++; b.classList.remove('wobble'); void b.offsetWidth; b.classList.add('wobble'); sfx.boing(); hush();
@@ -895,7 +939,7 @@ function count() {
       '<div class="strip" id="nstrip">' + Array.from({ length: 20 }, (_, i) => '<button data-i="' + i + '" class="' + (i === numIdx ? 'on' : '') + '">' + (i + 1) + '</button>').join('') + '</div></div></section>';
     const on = $('#nstrip .on'); if (on) { const st = $('#nstrip'); st.scrollLeft = on.offsetLeft - st.clientWidth / 2 + 20; }
     hush();
-    talk([['kv', [Nk(k)], k + '! ' + k + ' ' + (k === 1 ? th[2] : th[1]) + '!'], ['doll', pick([k + '!', 'Yay, ' + k + '!', 'I can count to ' + k + '!'])]]);
+    talk([['kv', [Nk(k)], k + '! ' + k + ' ' + (k === 1 ? th[2] : th[1]) + '!'], ['doll', vpick('doll', [k + '!', 'Yay, ' + k + '!', 'I can count to ' + k + '!'])]]);
   };
   const goN = i => { numIdx = (i + 20) % 20; LS.set('numIdx', numIdx); sfx.tap(numIdx % 12); drawN(); };
   const round = () => {
@@ -904,7 +948,7 @@ function count() {
     stage.innerHTML = '<section class="game">' + cast() + '<div class="board snow">' + tabs() + '<button class="sleigh" id="sleigh" aria-label="Santa and his reindeer"><img src="img/santa.webp" alt=""></button><div class="objs">' +
       Array.from({ length: n }, (_, i) => '<button class="obj" data-i="' + i + '" aria-label="' + thing[2] + '">' + thing[0] + '</button>').join('') +
       '</div><div class="nums" id="nums"></div></div></section>';
-    talk([['santa', pick(['Ho ho ho! Can you help me count?', 'Hello there, little one! Ho ho ho!', 'Ho ho ho! Come count with me!'])], ['clip', 'count', null], ['kv', ['p-santas', Wk(thing[1]), 'p-tap-each'], hasClip('count') ? "Santa's " + thing[1] + '! Tap each one.' : pick(["Let's count Santa's " + thing[1] + '!', 'Ho ho ho! How many ' + thing[1] + '?']) + ' Tap each one.']]);
+    talk([['santa', vpick('santa', ['Ho ho ho! Can you help me count?', 'Hello there, little one! Ho ho ho!', 'Ho ho ho! Come count with me!'])], ['clip', 'count', null], ['kv', ['p-santas', Wk(thing[1]), 'p-tap-each'], hasClip('count') ? "Santa's " + thing[1] + '! Tap each one.' : "Let's count Santa's " + thing[1] + '! Tap each one.']]);
   };
   const plural = k => k === 1 ? thing[2] : thing[1];
   const showNums = () => {
@@ -949,7 +993,7 @@ function count() {
         countOK++; if (countOK % 2 === 0) addStar();
         if (countOK % 3 === 0 && countMax < 10) { countMax++; LS.set('countMax', countMax); }
         const sl = $('#sleigh'); if (sl) later(() => sl.classList.add('fly'), 900);
-        talk([['clip', 'yay', null], ['kv', ['p-yes-thats', Nk(n)], "Yes! That's " + n + '!'], ['santa', 'Thank you! Ho ho ho! Off we fly!'], ['doll', pick(['Bye bye, Santa!', 'Yay! ' + n + '!', 'Bye, reindeer!'])]])
+        talk([['clip', 'yay', null], ['kv', ['p-yes-thats', Nk(n)], "Yes! That's " + n + '!'], ['santa', 'Thank you! Ho ho ho! Off we fly!'], ['doll', vpick('doll', ['Bye bye, Santa!', 'Yay! ' + n + '!', 'Bye, reindeer!'])]])
           .then(ok => { if (ok) later(round, 400); });
       } else {
         tries++; b.classList.remove('wobble'); void b.offsetWidth; b.classList.add('wobble'); sfx.boing(); hush();
@@ -1066,7 +1110,7 @@ function shapes() {
     tries = 0; busy = false;
     stage.innerHTML = '<section class="game">' + cast() + '<div class="board garden"><button class="bigs" id="sign" aria-label="' + target[0] + '">' + shapeSVG(target, '', 1) + '</button><div class="opts">' +
       opts.map((o, i) => '<button class="shp" data-s="' + o[0] + '" aria-label="' + o[0] + '">' + shapeSVG(o, cols[i]) + '</button>').join('') + '</div></div></section>';
-    talk([['doll', pick(['I need a ' + target[0] + ' for my crown!', 'Where is the ' + target[0] + '?', 'Can you find a ' + target[0] + ' ' + set.mom + '?', 'I want the ' + target[0] + ' shape!'])]]);
+    talk([['doll', vpick('doll', ['I need a ' + target[0] + ' for my crown!', 'Where is the ' + target[0] + '?', 'Can you find a ' + target[0] + ' ' + set.mom + '?', 'I want the ' + target[0] + ' shape!'])]]);
   };
   stage.onclick = e => {
     const b = e.target.closest('.shp');
@@ -1108,7 +1152,7 @@ function colors() {
     tries = 0; busy = false;
     stage.innerHTML = '<section class="game">' + cast() + '<div class="board paint"><button class="bigs" id="sign" aria-label="Flag">' + flagSVG('#ffffff') + '</button><div class="opts">' +
       opts.map(o => '<button class="pot" data-c="' + o[0] + '" aria-label="' + o[0] + '">' + potSVG(o) + '</button>').join('') + '</div></div></section>';
-    talk([['doll', pick(["Let's paint my flag " + target[0] + '!', 'I want a ' + target[0] + ' flag!', 'Can you find ' + target[0] + ' ' + set.mom + '?', 'Paint it ' + target[0] + ', please!'])]]);
+    talk([['doll', vpick('doll', ["Let's paint my flag " + target[0] + '!', 'I want a ' + target[0] + ' flag!', 'Can you find ' + target[0] + ' ' + set.mom + '?', 'Paint it ' + target[0] + ', please!'])]]);
   };
   stage.onclick = e => {
     const b = e.target.closest('.pot');
