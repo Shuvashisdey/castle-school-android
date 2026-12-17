@@ -214,6 +214,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 #night .zz{opacity:0;transition:opacity 2s}#night.asleep .zz{opacity:1}
 .blanket{position:absolute;left:0;right:0;bottom:10%;height:56%;background:#ff7fb5 radial-gradient(circle,#ffffffcc 0 5px,transparent 6px) 0 0/28px 28px;border-radius:34px 34px 14px 14px}
 .zz{position:absolute;left:calc(50% - 60px);bottom:calc(8vh + clamp(230px,50vmin,420px)/1.7 + 40px);margin:0;color:#fff;font:800 34px "Baloo 2",sans-serif}
+.moon{touch-action:none;-webkit-touch-callout:none;cursor:default;z-index:2;transition:filter 3s linear}.moon.hold{filter:drop-shadow(0 0 22px #fff6c8)}
+.gcheck{position:fixed;inset:0;z-index:60;background:#2a1033cc;display:grid;place-items:center;padding:20px}
+.gcheck .sheet{max-width:420px;text-align:center}.gcheck h2{margin:.2em 0 .6em}.gopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}.gopts .btn{font-size:26px;padding:14px 0;margin:0}
+.about p{margin:.4em 0}
 .wake{position:absolute;left:50%;top:calc(var(--sat) + 96px);touch-action:none;transform:translateX(-50%);z-index:2;background:#ffffff22;color:#fff;border:2px solid #ffffff88;border-radius:30px;padding:10px 22px;font-size:17px;overflow:hidden;white-space:nowrap}
 .wake i{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffd23f88;z-index:-1}
 .wake.hold i{width:100%;transition:width 3s linear}
@@ -257,7 +261,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 <body>
 <div id="app">
   <header class="top">
-    <button class="gate" id="gate" aria-label="Grown-ups: press and hold for 3 seconds" title="Grown-ups: press and hold">
+    <button class="gate" id="gate" aria-label="Settings">
       <svg class="ring" viewBox="0 0 52 52" width="52" height="52"><circle cx="26" cy="26" r="24" fill="none" stroke="#8a55ff" stroke-width="4" stroke-linecap="round"/></svg>
       <svg viewBox="0 0 24 24" width="24" height="24"><rect x="5" y="10" width="14" height="10" rx="2" fill="#8a55ff"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#8a55ff" stroke-width="2.4"/></svg>
     </button>
@@ -1189,7 +1193,7 @@ function goodnight(quiet) {
   $('#homeBtn').style.visibility = 'hidden';
   let dots = '';
   for (let i = 0; i < 46; i++) dots += '<span class="tw" style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 60).toFixed(1) + '%;animation-delay:' + (Math.random() * 2.4).toFixed(2) + 's"></span>';
-  night.innerHTML = dots + '<div class="moon"></div><p class="zz"><span>z</span><span>z</span><span>z</span></p><div class="bedroom">' + av('kid') + '<div class="bed">' + av('doll', 'drowsy') + (set.two ? av('doll2', 'drowsy b2') : '') + '<div class="blanket"></div><p class="bz b1"><span>z</span><span>z</span><span>z</span></p>' + (set.two ? '<p class="bz b2"><span>z</span><span>z</span><span>z</span></p>' : '') + '</div>' + av('plum', 'lilly sleep') + '</div><button class="wake" id="wake"><i></i>Grown-ups: hold to play again</button>';
+  night.innerHTML = dots + '<div class="moon" id="wake" aria-hidden="true"></div><p class="zz"><span>z</span><span>z</span><span>z</span></p><div class="bedroom">' + av('kid') + '<div class="bed">' + av('doll', 'drowsy') + (set.two ? av('doll2', 'drowsy b2') : '') + '<div class="blanket"></div><p class="bz b1"><span>z</span><span>z</span><span>z</span></p>' + (set.two ? '<p class="bz b2"><span>z</span><span>z</span><span>z</span></p>' : '') + '</div>' + av('plum', 'lilly sleep') + '</div>';
   night.hidden = false;
   night.classList.remove('asleep');
   /* the baby toy is drowsy first, then fast asleep after 30 seconds */
@@ -1203,7 +1207,7 @@ function goodnight(quiet) {
   };
   if (quiet) fallAsleep(false); else setTimeout(() => fallAsleep(true), 30000);
   const wk = $('#wake'); let wt = 0;
-  wk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wk.classList.add('hold'); clearTimeout(wt); wt = setTimeout(() => { wk.classList.remove('hold'); hush(); locked = false; LS.set('locked', false); night.hidden = true; greeted = false; showStart(); }, 3000); });
+  wk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wk.classList.add('hold'); clearTimeout(wt); wt = setTimeout(() => { wk.classList.remove('hold'); grownCheck(() => { hush(); locked = false; LS.set('locked', false); night.hidden = true; greeted = false; showStart(); }); }, 3000); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => wk.addEventListener(t, () => { clearTimeout(wt); wk.classList.remove('hold'); }));
   wk.addEventListener('contextmenu', e => e.preventDefault());
   night.onclick = e => {
@@ -1254,7 +1258,7 @@ function showSetup() {
     '<h3>Pick a teacher</h3>' + teacherPick() + '<p class="note">You can also make the teacher look like your child later.</p>' +
     '<div class="fld"><label>Child\'s name<input id="uKid" autocomplete="off"></label><label>Baby toy\'s name<input id="uDoll" autocomplete="off"></label></div>' +
     '<p><button class="btn" id="uMake">Make our characters</button><button class="btn ghost" id="uSkip">Start with the castle characters</button></p>' +
-    '<p class="note">You can change all of this later. Press and hold the lock at the top left for 3 seconds.</p></div>';
+    '<p class="note">You can change all of this later: press and hold the lock at the top left for 3 seconds, then answer the grown-up question. At bedtime, press and hold the moon the same way to play again.</p></div>';
   $('#uDoll').value = set.doll; $('#uKid').placeholder = set.kid;
   startEl.hidden = false;
 }
@@ -1279,10 +1283,28 @@ startEl.addEventListener('click', e => {
   show('home');
 });
 
+/* ---------- grown-up check: a number written in words, which a preschooler can't read ---------- */
+function numWord(n) {
+  const O = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], T = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  return T[Math.floor(n / 10)] + (n % 10 ? '-' + O[n % 10] : '');
+}
+function grownCheck(ok) {
+  if (document.querySelector('.gcheck')) return;
+  hush();
+  let n; do { n = 21 + Math.floor(Math.random() * 78); } while (n % 10 === 0 || n % 11 === 0);
+  const opts = [n, (n % 10) * 10 + Math.floor(n / 10), n > 50 ? n - 10 : n + 10, n % 10 === 9 ? n - 1 : n + 1];
+  while (new Set(opts).size < 4 || opts.some(x => x < 10 || x > 99)) opts[1 + Math.floor(Math.random() * 3)] = 12 + Math.floor(Math.random() * 87);
+  opts.sort(() => Math.random() - 0.5);
+  const box = document.createElement('div'); box.className = 'gcheck';
+  box.innerHTML = '<div class="sheet"><p class="note">For grown-ups</p><h2>Tap ' + numWord(n) + '</h2><div class="gopts">' + opts.map(x => '<button class="btn" data-n="' + x + '">' + x + '</button>').join('') + '</div><button class="btn ghost" data-n="x">Cancel</button></div>';
+  box.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; box.remove(); if (+b.dataset.n === n) ok(); });
+  document.body.appendChild(box);
+}
+
 /* ---------- grown-up gate ---------- */
 const gate = $('#gate'); let gt = 0;
 let gHold = false;
-const gStart = e => { if (e.cancelable) e.preventDefault(); if (gHold) return; gHold = true; try { if (e.pointerId != null) gate.setPointerCapture(e.pointerId); } catch (x) {} gate.classList.add('hold'); clearTimeout(gt); gt = setTimeout(() => { gHold = false; gate.classList.remove('hold'); openPanel(); }, 3000); };
+const gStart = e => { if (e.cancelable) e.preventDefault(); if (gHold) return; gHold = true; try { if (e.pointerId != null) gate.setPointerCapture(e.pointerId); } catch (x) {} gate.classList.add('hold'); clearTimeout(gt); gt = setTimeout(() => { gHold = false; gate.classList.remove('hold'); grownCheck(openPanel); }, 3000); };
 const gEnd = () => { gHold = false; clearTimeout(gt); gate.classList.remove('hold'); };
 gate.addEventListener('pointerdown', gStart);
 gate.addEventListener('touchstart', gStart, { passive: false });
@@ -1346,6 +1368,13 @@ function renderPanel() {
     (hasTTS || native ? '' : '<p class="warn">This device cannot speak. Check that a text-to-speech voice is installed.</p>') +
     '<h3>Progress</h3><p>' + stars + ' stars. Letters reached: A to ' + L[Math.max(LS.get('maxLetter', 0), letterIdx)][0] + '. Counting up to ' + countMax + '. Lessons for ' + esc(set.doll) + ': ' + LS.get('lessons', 0) + '.</p>' +
     '<button class="btn ghost" id="reset">' + (resetArm ? 'Tap again to reset' : 'Reset progress') + '</button>' +
+    '<h3>About and privacy</h3><div class="about note">' +
+      '<p>Castle School, version 1.0.</p>' +
+      '<p>Nothing you put into Castle School leaves this device. The app has no accounts, ads, purchases, tracking or analytics. Names, photos, recordings, settings and progress are kept only in the app\'s storage on this phone or tablet, and are not sent to us or anyone else. Uninstalling the app deletes them.</p>' +
+      '<p>Photos and recordings come in only when you choose them with your device\'s file picker. The app does not use the camera or microphone. Names you type are spoken by your device\'s own text-to-speech feature.</p>' +
+      '<p>The picture prompts are text for you to copy. If you use ChatGPT, Gemini or another service, you do that outside the app under that service\'s terms.</p>' +
+      '<p>At bedtime, press and hold the moon for 3 seconds to play again.</p>' +
+      '<p>Fonts: Andika and Baloo 2, under the SIL Open Font License 1.1.</p></div>' +
     '<div class="foot"><button class="btn ghost" id="fs">Full screen</button><button class="btn" id="close">Back to play</button></div></div>';
   $('#sKid').value = set.kid; $('#sDoll').value = set.doll; $('#sDoll2').value = set.doll2; $('#sTwo').checked = !!set.two;
   $('#sMin').value = String(set.minutes); $('#sRate').value = String(set.rate);
