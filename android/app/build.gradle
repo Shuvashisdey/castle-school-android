@@ -4,7 +4,7 @@ android {
     namespace = "com.castleschool.kids"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.castleschool.kids"
+        applicationId "com.tinyteacher.kids"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

@@ -36,5 +36,5 @@ jobs:
           gh release delete test-build --yes --cleanup-tag || true
           gh release create test-build castle-school-test.apk \
             --target "$GITHUB_SHA" --prerelease \
-            --title "Castle School test build" \
+            --title "Tiny Teacher test build" \
             --notes "Latest test build from commit $GITHUB_SHA. Tap castle-school-test.apk below to download it on your Android phone."

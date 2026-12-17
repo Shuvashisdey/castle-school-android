@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Castle School</title>
+<title>Tiny Teacher: ABC &amp; 123</title>
 <meta name="claude:search" content="A talking ABC, 123, shapes and colors game for preschoolers, set in a pink princess castle with Santa's sleigh and a castle mouse. The child's own character teaches a baby toy through six touch games. Families make their own teacher and baby toy characters from photos, kept only on the device. Grown-up corner behind a press-and-hold gate, parent voice recordings and a bedtime screen-time timer. Works offline, with no ads and no data collection.">
 <style>
 @font-face{font-family:Andika;font-weight:700;font-display:swap;src:url(fonts/andika-700.woff2) format("woff2")}
@@ -1254,7 +1254,7 @@ function pickTeacher(k) {
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-teacher]'); if (b) pickTeacher(b.dataset.teacher); });
 function showSetup() {
-  startEl.innerHTML = '<div class="sheet"><h2>Welcome to Castle School</h2><p class="note">For grown-ups. Your child&rsquo;s own character teaches a baby toy their letters, numbers, shapes and colors. Everything stays on this device.</p>' +
+  startEl.innerHTML = '<div class="sheet"><h2>Welcome to Tiny Teacher</h2><p class="note">For grown-ups. Your child&rsquo;s own character teaches a baby toy their letters, numbers, shapes and colors. Everything stays on this device.</p>' +
     '<h3>Pick a teacher</h3>' + teacherPick() + '<p class="note">You can also make the teacher look like your child later.</p>' +
     '<div class="fld"><label>Child\'s name<input id="uKid" autocomplete="off"></label><label>Baby toy\'s name<input id="uDoll" autocomplete="off"></label></div>' +
     '<p><button class="btn" id="uMake">Make our characters</button><button class="btn ghost" id="uSkip">Start with the castle characters</button></p>' +
@@ -1369,8 +1369,8 @@ function renderPanel() {
     '<h3>Progress</h3><p>' + stars + ' stars. Letters reached: A to ' + L[Math.max(LS.get('maxLetter', 0), letterIdx)][0] + '. Counting up to ' + countMax + '. Lessons for ' + esc(set.doll) + ': ' + LS.get('lessons', 0) + '.</p>' +
     '<button class="btn ghost" id="reset">' + (resetArm ? 'Tap again to reset' : 'Reset progress') + '</button>' +
     '<h3>About and privacy</h3><div class="about note">' +
-      '<p>Castle School, version 1.0.</p>' +
-      '<p>Nothing you put into Castle School leaves this device. The app has no accounts, ads, purchases, tracking or analytics. Names, photos, recordings, settings and progress are kept only in the app\'s storage on this phone or tablet, and are not sent to us or anyone else. Uninstalling the app deletes them.</p>' +
+      '<p>Tiny Teacher: ABC &amp; 123, version 1.0.</p>' +
+      '<p>Nothing you put into Tiny Teacher leaves this device. The app has no accounts, ads, purchases, tracking or analytics. Names, photos, recordings, settings and progress are kept only in the app\'s storage on this phone or tablet, and are not sent to us or anyone else. Uninstalling the app deletes them.</p>' +
       '<p>Photos and recordings come in only when you choose them with your device\'s file picker. The app does not use the camera or microphone. Names you type are spoken by your device\'s own text-to-speech feature.</p>' +
       '<p>The picture prompts are text for you to copy. If you use ChatGPT, Gemini or another service, you do that outside the app under that service\'s terms.</p>' +
       '<p>At bedtime, press and hold the moon for 3 seconds to play again.</p>' +

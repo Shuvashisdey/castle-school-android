@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Castle School</string>
-    <string name="title_activity_main">Castle School</string>
-    <string name="package_name">com.castleschool.kids</string>
-    <string name="custom_url_scheme">com.castleschool.kids</string>
+    <string name="app_name">Tiny Teacher</string>
+    <string name="title_activity_main">Tiny Teacher</string>
+    <string name="package_name">com.tinyteacher.kids</string>
+    <string name="custom_url_scheme">com.tinyteacher.kids</string>
 </resources>

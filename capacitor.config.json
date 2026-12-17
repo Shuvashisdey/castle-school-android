@@ -1,6 +1,6 @@
 {
-  "appId": "com.castleschool.kids",
-  "appName": "Castle School",
+  "appId": "com.tinyteacher.kids",
+  "appName": "Tiny Teacher",
   "webDir": "www",
   "android": { "allowMixedContent": false, "captureInput": false, "webContentsDebuggingEnabled": false }
 }
