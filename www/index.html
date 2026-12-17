@@ -291,6 +291,8 @@ const set = Object.assign({}, DEF, LS.get('settings', {}));
 if (set.doll === 'Mini') set.doll = DEF.doll;
 if (set.doll2 === 'Leo') set.doll2 = DEF.doll2;
 const saveSet = () => LS.set('settings', set);
+const momDef = () => (TEACHERS[set.teacher] || TEACHERS.lumi).boy ? 'Papa' : 'Mommy';
+set.mom = momDef(); delete set.momFix; saveSet();
 let stars = LS.get('stars', 0), letterIdx = LS.get('letter', 0), countMax = LS.get('countMax', 5);
 let locked = LS.get('locked', false);
 if (locked && LS.get('lockedDay', '') !== new Date().toDateString()) { locked = false; LS.set('locked', false); }
@@ -450,9 +452,9 @@ function playFiles(files, who, done) {
     done();
   })();
 }
-function say(text, who) {
+function say(text, who, exact) {
   who = who || 'kid';
-  if (who === 'doll') who = pupil;
+  if (who === 'doll' && !exact) who = pupil;
   return new Promise(res => {
     let fin = false;
     const done = () => { if (fin) return; fin = true; mark(who, false); res(); };
@@ -817,11 +819,11 @@ function cute(who) {
   const lines = who === 'doll2'
     ? ['Hee hee! Boop!', 'Goo goo! Hi ' + set.mom + '!', 'Teach me ' + set.mom + '!', 'Again! Again!', 'I love you ' + set.mom + '!', 'I am ' + set.doll2 + '! Hee hee!']
     : who === 'doll'
-    ? ['Hee hee! That tickles!', 'I love you ' + set.mom + '!', 'Can we play more?', 'Boop! Hee hee!', "I'm your little buddy!", 'Teach me ' + set.mom + '!']
+    ? ['Hee hee!', 'That tickles!', 'I love you ' + set.mom + '!', 'Can we play more?', 'Yay!', 'Teach me ' + set.mom + '!']
     : ["I'm " + set.kid + ', the teacher!', both() + (set.two ? ' are my babies!' : ' is my baby!'), "Let's learn, " + pn() + '!', 'Good job, ' + pn() + '!'];
   const own = who === 'doll2' ? [] : (who === 'kid' ? ['teacher', 'love', 'hello', 'yay'] : ['m_giggle', 'm_love', 'm_hi', 'm_thanks']).filter(k => clipURL[k] && (who === 'kid' ? hasClip(k) : true));
   if (own.length && Math.random() < 0.75) { if (curAudio) { try { curAudio.pause(); } catch (e) {} } playClip(pick(own)); return; }
-  say(pick(lines), who);
+  say(pick(lines), who, true);
 }
 
 function home() {
@@ -939,7 +941,7 @@ function count() {
       '<div class="strip" id="nstrip">' + Array.from({ length: 20 }, (_, i) => '<button data-i="' + i + '" class="' + (i === numIdx ? 'on' : '') + '">' + (i + 1) + '</button>').join('') + '</div></div></section>';
     const on = $('#nstrip .on'); if (on) { const st = $('#nstrip'); st.scrollLeft = on.offsetLeft - st.clientWidth / 2 + 20; }
     hush();
-    talk([['kv', [Nk(k)], k + '! ' + k + ' ' + (k === 1 ? th[2] : th[1]) + '!'], ['doll', vpick('doll', [k + '!', 'Yay, ' + k + '!', 'I can count to ' + k + '!'])]]);
+    talk([['kv', [Nk(k)], k + ' ' + (k === 1 ? th[2] : th[1]) + '!'], ['doll', vpick('doll', ['Yay!', 'I can count!'])]]);
   };
   const goN = i => { numIdx = (i + 20) % 20; LS.set('numIdx', numIdx); sfx.tap(numIdx % 12); drawN(); };
   const round = () => {
@@ -1065,7 +1067,7 @@ function teach() {
       await kv([Nk(i + 1)], String(i + 1));
     }
     if (my !== scene) return;
-    const ok = await talk([['kv', [Nk(n), 'p-there-are', Nk(n), Wk(th[1])], n + '! There are ' + n + ' ' + th[1] + '.'], ['doll', n + '! I can count to ' + n + '!'], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']]);
+    const ok = await talk([['kv', ['p-there-are', Nk(n), Wk(th[1])], 'There are ' + n + ' ' + th[1] + '.'], ['doll', vpick('doll', ['I can count!', 'I learned it!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']]);
     if (ok) reward();
   };
   stage.onclick = e => {
@@ -1206,7 +1208,7 @@ function goodnight(quiet) {
   wk.addEventListener('contextmenu', e => e.preventDefault());
   night.onclick = e => {
     const a = e.target.closest('.av'); if (!a) return;
-    if (a.dataset.who === 'doll' || a.dataset.who === 'doll2') say(a.classList.contains('asleep') ? 'Zzz... zzz...' : (a.dataset.who === 'doll2' ? 'Yawn... so sleepy...' : 'Yawn... night night, ' + set.mom + '...'), a.dataset.who);
+    if (a.dataset.who === 'doll' || a.dataset.who === 'doll2') say(a.classList.contains('asleep') ? 'Zzz... zzz...' : (a.dataset.who === 'doll2' ? 'Yawn... so sleepy...' : 'Yawn... night night, ' + set.mom + '...'), a.dataset.who, true);
     else if (a.dataset.who === 'plum') { sfx.squeak(); say('Squeak... night night, ' + set.kid + '...', 'plum'); }
     else if (clipURL.night) playClip('night');
     else kv(['p-sweet-dreams'], 'Goodnight, ' + both() + '. Sweet dreams.');
@@ -1237,7 +1239,8 @@ function teacherPick() {
 function pickTeacher(k) {
   if (!TEACHERS[k] || set.teacher === k) return;
   const old = TEACHERS[set.teacher] || TEACHERS.lumi;
-  set.teacher = k; if (!set.kid || set.kid === old.name) set.kid = TEACHERS[k].name; saveSet();
+  set.teacher = k; if (!set.kid || set.kid === old.name) set.kid = TEACHERS[k].name;
+  set.mom = momDef(); saveSet();
   if (!mediaURL.kid_idle || mediaURL.kid_idle === old.img) mediaURL.kid_idle = TEACHERS[k].img;
   document.querySelectorAll('.av[data-who="kid"]').forEach(el => { if (!el.closest('.tpick')) el.outerHTML = av('kid'); });
   document.querySelectorAll('.tpick .tp').forEach(b => { const on = b.dataset.teacher === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -1249,16 +1252,15 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 function showSetup() {
   startEl.innerHTML = '<div class="sheet"><h2>Welcome to Castle School</h2><p class="note">For grown-ups. Your child&rsquo;s own character teaches a baby toy their letters, numbers, shapes and colors. Everything stays on this device.</p>' +
     '<h3>Pick a teacher</h3>' + teacherPick() + '<p class="note">You can also make the teacher look like your child later.</p>' +
-    '<div class="fld"><label>Child\'s name<input id="uKid" autocomplete="off"></label><label>Baby toy\'s name<input id="uDoll" autocomplete="off"></label><label>Baby toy calls you<select id="uMom">' +
-    ['Mommy', 'Daddy', 'Mama', 'Papa', 'Grandma', 'Grandpa'].map(m => '<option>' + m + '</option>').join('') + '</select></label></div>' +
+    '<div class="fld"><label>Child\'s name<input id="uKid" autocomplete="off"></label><label>Baby toy\'s name<input id="uDoll" autocomplete="off"></label></div>' +
     '<p><button class="btn" id="uMake">Make our characters</button><button class="btn ghost" id="uSkip">Start with the castle characters</button></p>' +
     '<p class="note">You can change all of this later. Press and hold the lock at the top left for 3 seconds.</p></div>';
-  $('#uDoll').value = set.doll; $('#uMom').value = set.mom; $('#uKid').placeholder = set.kid;
+  $('#uDoll').value = set.doll; $('#uKid').placeholder = set.kid;
   startEl.hidden = false;
 }
 function finishSetup(make) {
   const k = $('#uKid').value.trim(), d = $('#uDoll').value.trim();
-  if (k) set.kid = k; if (d) set.doll = d; set.mom = $('#uMom').value || DEF.mom; saveSet();
+  if (k) set.kid = k; if (d) set.doll = d; saveSet();
   LS.set('setup', 1); showStart();
   if (make) { openPanel(); const c = $('#chars'); if (c && c.scrollIntoView) c.scrollIntoView(); }
 }
@@ -1324,7 +1326,7 @@ function renderPanel() {
   const vsel = (id, first) => native ? '' : '<label>Voice<select id="' + id + '"><option value="">' + first + '</option>' + vs.map(v => '<option>' + esc(v.name) + '</option>').join('') + '</select></label>';
   panel.innerHTML = '<div class="sheet" role="dialog" aria-label="Grown-up corner">' +
     '<h2>Grown-up corner</h2><p class="note">Pictures, recordings and progress stay only on this device. Nothing is uploaded or sent anywhere, and there are no ads.</p>' +
-    '<h3>Names</h3><div class="fld"><label>Child\'s name<input id="sKid"></label><label>Baby toy\'s name<input id="sDoll"></label><label>Second baby\'s name<input id="sDoll2"></label><label class="chk"><input type="checkbox" id="sTwo"> Two babies take turns</label><label>Baby toy calls you<input id="sMom"></label></div>' +
+    '<h3>Names</h3><div class="fld"><label>Child\'s name<input id="sKid"></label><label>Baby toy\'s name<input id="sDoll"></label><label>Second baby\'s name<input id="sDoll2"></label><label class="chk"><input type="checkbox" id="sTwo"> Two babies take turns</label></div>' +
     '<h3 id="chars">The teacher: ' + esc(set.kid) + '</h3>' + charBlock('kid') +
     '<h3>The baby toy: ' + esc(set.doll) + '</h3>' + charBlock('doll') +
     (set.two ? '<h3>The second baby: ' + esc(set.doll2) + '</h3>' + charBlock('doll2') : '') +
@@ -1345,7 +1347,7 @@ function renderPanel() {
     '<h3>Progress</h3><p>' + stars + ' stars. Letters reached: A to ' + L[Math.max(LS.get('maxLetter', 0), letterIdx)][0] + '. Counting up to ' + countMax + '. Lessons for ' + esc(set.doll) + ': ' + LS.get('lessons', 0) + '.</p>' +
     '<button class="btn ghost" id="reset">' + (resetArm ? 'Tap again to reset' : 'Reset progress') + '</button>' +
     '<div class="foot"><button class="btn ghost" id="fs">Full screen</button><button class="btn" id="close">Back to play</button></div></div>';
-  $('#sKid').value = set.kid; $('#sDoll').value = set.doll; $('#sDoll2').value = set.doll2; $('#sTwo').checked = !!set.two; $('#sMom').value = set.mom;
+  $('#sKid').value = set.kid; $('#sDoll').value = set.doll; $('#sDoll2').value = set.doll2; $('#sTwo').checked = !!set.two;
   $('#sMin').value = String(set.minutes); $('#sRate').value = String(set.rate);
   $('#sDollPitch').value = String(set.dollPitch); $('#sKidPitch').value = String(set.kidPitch);
   if (!native) { $('#sVoice').value = set.voice; $('#sDollVoice').value = set.dollVoice; $('#sKidVoice').value = set.kidVoice || ''; }
@@ -1428,7 +1430,6 @@ panel.addEventListener('input', e => {
   if (t.id === 'sKid') set.kid = t.value.trim() || DEF.kid;
   else if (t.id === 'sDoll') set.doll = t.value.trim() || DEF.doll;
   else if (t.id === 'sDoll2') set.doll2 = t.value.trim() || DEF.doll2;
-  else if (t.id === 'sMom') set.mom = t.value.trim() || DEF.mom;
   else if (t.id === 'sRate') set.rate = +t.value;
   else if (t.id === 'sDollPitch') set.dollPitch = +t.value;
   else if (t.id === 'sKidPitch') set.kidPitch = +t.value;
