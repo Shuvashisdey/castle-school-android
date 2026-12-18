@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Tiny Teacher: ABC &amp; 123</title>
 <meta name="claude:search" content="A talking ABC, 123, shapes and colors game for preschoolers, set in a pink princess castle with Santa's sleigh and a castle mouse. The child's own character teaches a baby toy through six touch games. Families make their own teacher and baby toy characters from photos, kept only on the device. Grown-up corner behind a press-and-hold gate, parent voice recordings and a bedtime screen-time timer. Works offline, with no ads and no data collection.">
 <style>
@@ -365,7 +365,8 @@ let voices = [];
 let nVoices = null, nLoading = false;
 function loadNativeVoices() { const T = NTTS(); if (!T || nVoices || nLoading) return; nLoading = true; try { T.getSupportedVoices().then(r => { nVoices = (r && r.voices) || []; }, () => { nVoices = []; }); } catch (e) { nVoices = []; } }
 const tBoy = () => !!(TEACHERS[set.teacher] || {}).boy;
-const NV_PREF = { kidboy: ['tpd', 'iom', 'iol', 'smtm'], kid: ['tpf', 'sfg', 'iog', 'tpc', 'iob', 'smtf'], doll: ['iog', 'tpc', 'iob', 'sfg', 'tpf', 'smtf'], plum: ['iob', 'tpc', 'sfg', 'iog', 'tpf', 'smtf'], doll2: ['iol', 'tpd', 'iom', 'smtm'], santa: ['iom', 'tpd', 'iol', 'smtm'] };
+/* Android Google voice codes first, then iPhone voice names (these never match on Android) */
+const NV_PREF = { kidboy: ['tpd', 'iom', 'iol', 'smtm', 'aaron', 'evan', 'nathan'], kid: ['tpf', 'sfg', 'iog', 'tpc', 'iob', 'smtf', 'samantha', 'nicky', 'allison'], doll: ['iog', 'tpc', 'iob', 'sfg', 'tpf', 'smtf', 'nicky', 'samantha', 'allison'], plum: ['iob', 'tpc', 'sfg', 'iog', 'tpf', 'smtf', 'samantha', 'nicky', 'allison'], doll2: ['iol', 'tpd', 'iom', 'smtm', 'junior', 'aaron', 'evan'], santa: ['iom', 'tpd', 'iol', 'smtm', 'ralph', 'aaron', 'nathan'] };
 function nvIndex(who) {
   if (!nVoices || !nVoices.length) return -1;
   const us = nVoices.map((v, i) => [v, i]).filter(([v]) => /^en[-_]us/i.test(v.lang || ''));

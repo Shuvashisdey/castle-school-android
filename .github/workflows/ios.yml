@@ -1,0 +1,56 @@
+name: Build iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ios]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Build for the iPhone Simulator (no signing needed)
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+      - name: Check it also compiles for a real iPhone (unsigned)
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -20
+          test -d build/Build/Products/Release-iphoneos/App.app
+      - name: Open the app on a simulated iPhone and take screenshots
+        working-directory: ios/App
+        run: |
+          set -x
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$DEV" com.tinyteacher.kids
+          sleep 25
+          mkdir -p shots
+          xcrun simctl io "$DEV" screenshot shots/portrait.png
+          xcrun simctl spawn "$DEV" log show --last 2m --predicate 'process == "App"' --style compact > shots/app-log.txt || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiny-teacher-ios-check
+          path: |
+            ios/App/shots
+      - name: Zip the simulator app
+        working-directory: ios/App/build/Build/Products/Debug-iphonesimulator
+        run: ditto -c -k --keepParent App.app $GITHUB_WORKSPACE/TinyTeacher-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiny-teacher-simulator-app
+          path: TinyTeacher-simulator.zip

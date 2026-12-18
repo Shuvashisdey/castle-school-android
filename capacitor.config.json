@@ -2,5 +2,15 @@
   "appId": "com.tinyteacher.kids",
   "appName": "Tiny Teacher",
   "webDir": "www",
-  "android": { "allowMixedContent": false, "captureInput": false, "webContentsDebuggingEnabled": false }
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#ffc4dc",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
 }
