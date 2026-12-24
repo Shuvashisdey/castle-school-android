@@ -215,7 +215,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 #night .zz{opacity:0;transition:opacity 2s}#night.asleep .zz{opacity:1}
 .blanket{position:absolute;left:0;right:0;bottom:10%;height:56%;background:#ff7fb5 radial-gradient(circle,#ffffffcc 0 5px,transparent 6px) 0 0/28px 28px;border-radius:34px 34px 14px 14px}
 .zz{position:absolute;left:calc(50% - 60px);bottom:calc(8vh + clamp(230px,50vmin,420px)/1.7 + 40px);margin:0;color:#fff;font:800 34px "Baloo 2",sans-serif}
-.moon{touch-action:none;-webkit-touch-callout:none;cursor:default;z-index:2;transition:filter 3s linear}.moon.hold{filter:drop-shadow(0 0 22px #fff6c8)}
+.moonhit{position:absolute;top:calc(12% - 36px);right:calc(12% - 30px);width:clamp(160px,28vmin,220px);aspect-ratio:1;z-index:6;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:default}.moonhit .moon{top:50%;right:auto;left:50%;transform:translate(calc(-50% + 13px),calc(-50% - 6px));pointer-events:none;transition:filter 3s linear}.moonhit.hold .moon{filter:drop-shadow(0 0 22px #fff6c8)}.mring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}.mring circle{fill:none;stroke:#fff6c8;stroke-width:4;stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;opacity:0}.moonhit.hold .mring circle{opacity:.85;stroke-dashoffset:0;transition:stroke-dashoffset 3s linear}
 .gcheck{position:fixed;inset:0;z-index:60;background:#2a1033cc;display:grid;place-items:center;padding:20px}
 .door{position:relative}.lock{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 0 #0003;animation:none}.lock svg{width:18px;height:18px}.door.lk{filter:saturate(.6)}.strip button.lk{opacity:.4}.ctabs .tl svg{width:14px;height:14px;margin-left:4px;vertical-align:-1px}.unl .sheet p{margin:.5em 0}.unl .btn[disabled]{opacity:.5}
 .gcheck .sheet{max-width:420px;text-align:center}.gcheck h2{margin:.2em 0 .6em}.gopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}.gopts .btn{font-size:26px;padding:14px 0;margin:0}
@@ -1197,7 +1197,7 @@ function goodnight(quiet) {
   $('#homeBtn').style.visibility = 'hidden';
   let dots = '';
   for (let i = 0; i < 46; i++) dots += '<span class="tw" style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 60).toFixed(1) + '%;animation-delay:' + (Math.random() * 2.4).toFixed(2) + 's"></span>';
-  night.innerHTML = dots + '<div class="moon" id="wake" aria-hidden="true"></div><p class="zz"><span>z</span><span>z</span><span>z</span></p><div class="bedroom">' + av('kid') + '<div class="bed">' + av('doll', 'drowsy') + (set.two ? av('doll2', 'drowsy b2') : '') + '<div class="blanket"></div><p class="bz b1"><span>z</span><span>z</span><span>z</span></p>' + (set.two ? '<p class="bz b2"><span>z</span><span>z</span><span>z</span></p>' : '') + '</div>' + av('plum', 'lilly sleep') + '</div>';
+  night.innerHTML = dots + '<div class="moonhit" id="wake" aria-hidden="true"><div class="moon"></div><svg class="mring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></div><p class="zz"><span>z</span><span>z</span><span>z</span></p><div class="bedroom">' + av('kid') + '<div class="bed">' + av('doll', 'drowsy') + (set.two ? av('doll2', 'drowsy b2') : '') + '<div class="blanket"></div><p class="bz b1"><span>z</span><span>z</span><span>z</span></p>' + (set.two ? '<p class="bz b2"><span>z</span><span>z</span><span>z</span></p>' : '') + '</div>' + av('plum', 'lilly sleep') + '</div>';
   night.hidden = false;
   night.classList.remove('asleep');
   /* the baby toy is drowsy first, then fast asleep after 30 seconds */
@@ -1210,9 +1210,18 @@ function goodnight(quiet) {
     if (soft && !(window.speechSynthesis && speechSynthesis.speaking)) { sfx.twinkle(); say('Shhh... ' + both() + (set.two ? ' are' : ' is') + ' fast asleep.', 'kid'); }
   };
   if (quiet) fallAsleep(false); else setTimeout(() => fallAsleep(true), 30000);
-  const wk = $('#wake'); let wt = 0;
-  wk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wk.classList.add('hold'); clearTimeout(wt); wt = setTimeout(() => { wk.classList.remove('hold'); grownCheck(() => { hush(); locked = false; LS.set('locked', false); night.hidden = true; greeted = false; showStart(); }); }, 3000); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => wk.addEventListener(t, () => { clearTimeout(wt); wk.classList.remove('hold'); }));
+  const wk = $('#wake'); let wt = 0, wHold = false;
+  const wStart = e => {
+    if (e.cancelable) e.preventDefault(); e.stopPropagation();
+    if (wHold) return; wHold = true;
+    try { if (e.pointerId != null) wk.setPointerCapture(e.pointerId); } catch (x) {}
+    wk.classList.add('hold'); clearTimeout(wt);
+    wt = setTimeout(() => { wHold = false; wk.classList.remove('hold'); grownCheck(() => { hush(); locked = false; LS.set('locked', false); night.hidden = true; greeted = false; showStart(); }); }, 3000);
+  };
+  const wEnd = () => { wHold = false; clearTimeout(wt); wk.classList.remove('hold'); };
+  wk.addEventListener('pointerdown', wStart);
+  wk.addEventListener('touchstart', wStart, { passive: false });
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(t => wk.addEventListener(t, wEnd));
   wk.addEventListener('contextmenu', e => e.preventDefault());
   night.onclick = e => {
     const a = e.target.closest('.av'); if (!a) return;
