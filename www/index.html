@@ -1267,7 +1267,7 @@ function pickTeacher(k) {
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-teacher]'); if (b) pickTeacher(b.dataset.teacher); });
 function showSetup() {
-  startEl.innerHTML = '<div class="sheet"><h2>Welcome to Tiny Teacher</h2><p class="note">For grown-ups. Your child&rsquo;s own character teaches a baby toy their letters, numbers, shapes and colors. Everything stays on this device.</p>' +
+  startEl.innerHTML = '<div class="sheet"><h2>Welcome to Tiny Teacher</h2><p class="note">For grown-ups. Your child&rsquo;s own character teaches a baby toy their letters, numbers, shapes and colors. The app doesn\'t upload your photos, recordings or progress.</p>' +
     '<h3>Pick a teacher</h3>' + teacherPick() + '<p class="note">With the full version, you can also make the teacher look like your child.</p>' +
     '<div class="fld"><label>Child\'s name<input id="uKid" autocomplete="off"></label><label>Baby toy\'s name<input id="uDoll" autocomplete="off"></label></div>' +
     '<p><button class="btn" id="uMake">Make our characters</button><button class="btn ghost" id="uSkip">Start with the castle characters</button></p>' +
@@ -1321,7 +1321,10 @@ const LOCKED_GAMES = ['find', 'colors', 'teach'];
 const FULL_LIST = 'One payment opens all 26 letters, Find the letter, Paint the flag, Teach the baby toys, counting 1 to 20, and your own pictures and recordings.';
 const LOCKSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5" fill="#3a1145"/><path d="M8.2 10V7.4a3.8 3.8 0 0 1 7.6 0V10" fill="none" stroke="#3a1145" stroke-width="2.6"/></svg>';
 let full = !!LS.get('full', false);
-const iap = { ready: false, price: '', msg: '', busy: false, store: null, plat: null };
+const iap = { ready: false, price: '', msg: '', busy: false, store: null, plat: null, code: false, codeMsg: '' };
+/* access code for Google Play app reviewers, who can't make purchases: only its SHA-256 is kept here */
+const REVIEW_HASH = '485a722b8a0398d52d59eb690afa156ea19cfc4c3caf16a6366a8b3c0b83af3a';
+async function codeOk(c) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === REVIEW_HASH; } catch (e) { return false; } }
 const nativeApp = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
 const testBuild = () => !!window.TT_TEST_BUILD || !nativeApp();
 const lockedGame = g => !full && LOCKED_GAMES.indexOf(g) >= 0;
@@ -1348,10 +1351,11 @@ function unlockHTML() {
   return '<p>' + FULL_LIST + ' It&rsquo;s a one-time purchase, with no ads and no subscription.</p>' +
     '<p><button class="btn" data-buy' + (iap.busy ? ' disabled' : '') + '>Unlock for ' + esc(iap.price || '$2.99') + '</button> <button class="btn ghost" data-restore' + (iap.busy ? ' disabled' : '') + '>Restore purchase</button></p>' +
     (iap.msg ? '<p class="warn">' + esc(iap.msg) + '</p>' : '') +
+    (iap.code ? '<p><label>Access code<input id="accCode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label> <button class="btn ghost sm" data-codego>Use code</button></p>' + (iap.codeMsg ? '<p class="warn">' + esc(iap.codeMsg) + '</p>' : '') : '<p class="note"><button class="btn ghost sm" data-codeshow>Have an access code?</button></p>') +
     (tb ? '<p class="note">Test build only: <button class="btn ghost sm" data-testunlock>Unlock without paying</button></p>' : '');
 }
 function openUnlock() {
-  hush(); iap.msg = '';
+  hush(); iap.msg = ''; iap.code = false; iap.codeMsg = '';
   const box = document.createElement('div'); box.className = 'gcheck unl';
   box._draw = () => { box.innerHTML = '<div class="sheet"><p class="note">For grown-ups</p><h2>Unlock Tiny Teacher</h2>' + unlockHTML() + '<button class="btn ghost" data-u="x">' + (full ? 'Back to play' : 'Not now') + '</button></div>'; };
   box._draw();
@@ -1367,12 +1371,14 @@ function iapClick(e) {
   const t = e.target;
   if (t.closest('[data-testunlock]')) { setFull(true); refreshUnl(); thanks(); return true; }
   if (t.closest('[data-testlock]')) { setFull(false); refreshUnl(); return true; }
+  if (t.closest('[data-codeshow]')) { iap.code = true; iap.codeMsg = ''; refreshUnl(); const i = document.getElementById('accCode'); if (i) try { i.focus(); } catch (x) {} return true; }
+  if (t.closest('[data-codego]')) { const i = document.getElementById('accCode'); const c = ((i && i.value) || '').trim().toUpperCase(); codeOk(c).then(ok => { if (ok) { iap.code = false; iap.codeMsg = ''; const was = full; setFull(true); refreshUnl(); if (!was) thanks(); } else { iap.codeMsg = 'That code didn\'t work.'; refreshUnl(); } }); return true; }
   if (t.closest('[data-buy]')) { if (!iap.busy) buyFull(); return true; }
   if (t.closest('[data-restore]')) { if (!iap.busy) restoreFull(); return true; }
   return false;
 }
 function storeMissing() {
-  iap.msg = nativeApp() ? 'The store isn\'t ready yet. Check the internet connection and try again.' : 'Purchases work in the Android and iPhone app.';
+  iap.msg = nativeApp() ? 'The store isn\'t ready yet. Check the internet connection and try again.' : 'Purchases work in the Android app.';
   refreshUnl();
 }
 async function buyFull() {
@@ -1457,7 +1463,7 @@ function renderPanel() {
   const native = !!NTTS();
   const vsel = (id, first) => native ? '' : '<label>Voice<select id="' + id + '"><option value="">' + first + '</option>' + vs.map(v => '<option>' + esc(v.name) + '</option>').join('') + '</select></label>';
   panel.innerHTML = '<div class="sheet" role="dialog" aria-label="Grown-up corner">' +
-    '<h2>Grown-up corner</h2><p class="note">Pictures, recordings and progress stay only on this device. Nothing is uploaded or sent anywhere, and there are no ads.</p>' +
+    '<h2>Grown-up corner</h2><p class="note">The pictures, recordings and progress you add are kept in the app on this device. The app doesn\'t upload them, and there are no ads.</p>' +
     '<h3>Full version</h3><div id="fullbox">' + unlockHTML() + '</div>' +
     '<h3>Names</h3><div class="fld"><label>Child\'s name<input id="sKid"></label><label>Baby toy\'s name<input id="sDoll"></label><label>Second baby\'s name<input id="sDoll2"></label><label class="chk"><input type="checkbox" id="sTwo"> Two babies take turns</label></div>' +
     '<h3 id="chars">The teacher: ' + esc(set.kid) + '</h3>' + charBlock('kid') +
@@ -1481,8 +1487,8 @@ function renderPanel() {
     '<button class="btn ghost" id="reset">' + (resetArm ? 'Tap again to reset' : 'Reset progress') + '</button>' +
     '<h3>About and privacy</h3><div class="about note">' +
       '<p>Tiny Teacher: ABC &amp; 123, version 1.0.</p>' +
-      '<p>Nothing you put into Tiny Teacher leaves this device. The app has no accounts, ads, tracking or analytics. The one optional purchase, the full version, is handled by Google Play or the App Store, and the app never sees your payment details. Names, photos, recordings, settings and progress are kept only in the app\'s storage on this phone or tablet, and are not sent to us or anyone else. Uninstalling the app deletes them.</p>' +
-      '<p>Photos and recordings come in only when you choose them with your device\'s file picker. The app does not use the camera or microphone. Names you type are spoken by your device\'s own text-to-speech feature.</p>' +
+      '<p>The app has no accounts, ads, tracking or analytics, and it doesn\'t send what you put into it to us. The one optional purchase, the full version, is handled by Google Play under its own privacy policy. Each time the app starts, it asks Google Play whether the full version was bought. Names, photos, recordings, settings and progress are kept in the app\'s storage on this phone or tablet, and the app doesn\'t send them to us. The app does not upload the photos, recordings or progress it stores. Your original photos and recordings stay wherever they already were, such as your gallery or a cloud photo service. Moving to a new phone by cable or direct transfer may copy the app\'s data. Uninstalling the app deletes it from this device.</p>' +
+      '<p>Photos and recordings come in only when you choose them with your device\'s file picker. The app does not use the camera or microphone. Lines that use a name you typed, and a few lines with no built-in recording, are spoken by your device\'s text-to-speech service. The app gives that service only the words to say. If the service uses an online voice, it may send those words over the internet to its provider, under its own privacy terms.</p>' +
       '<p>The picture prompts are text for you to copy. If you use ChatGPT, Gemini or another service, you do that outside the app under that service\'s terms.</p>' +
       '<p>At bedtime, press and hold the moon for 3 seconds to play again.</p>' +
       '<p>Fonts: Andika and Baloo 2, under the SIL Open Font License 1.1.</p></div>' +

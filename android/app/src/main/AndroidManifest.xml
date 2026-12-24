@@ -37,7 +37,7 @@
 
     <!-- Permissions -->
 
-    <!-- The web view needs this to load the app's own built-in files. The app itself makes no network requests. -->
+    <!-- Declared by the Capacitor project template. The app's own code makes no network requests. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <queries>
         <intent>
