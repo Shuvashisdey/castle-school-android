@@ -26,8 +26,15 @@ jobs:
         if: env.HAS_KEY == 'true'
         env:
           KEY_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "$KEY_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.jks" || { echo "::error::ANDROID_KEYSTORE_BASE64 isn't valid base64 text. Copy the key again with the Set-Clipboard command and paste it into the secret."; exit 1; }
+          echo "Key file size: $(stat -c %s "$RUNNER_TEMP/upload.jks") bytes"
+          if keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KEY_PW" > "$RUNNER_TEMP/kl.txt" 2>&1; then
+            echo "The password opens the key file. Key names inside:"; grep -i "PrivateKeyEntry" "$RUNNER_TEMP/kl.txt" | cut -d, -f1
+          else
+            echo "::error::The key file didn't open: $(grep -v '^$' "$RUNNER_TEMP/kl.txt" | head -2 | tr '\n' ' ')"; exit 1
+          fi
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
       - name: No upload key yet, so make a throwaway one to test the build
         if: env.HAS_KEY != 'true'
