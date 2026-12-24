@@ -54,14 +54,3 @@ jobs:
           jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | tail -1
           keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab | grep -E "Owner|SHA256:" | head -2
           rm -f "$RUNNER_TEMP"/*.jks
-      - name: Put the bundle on the Releases page
-        if: env.HAS_KEY == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp android/app/build/outputs/bundle/release/app-release.aab tiny-teacher-${VERSION_CODE}.aab
-          gh release delete play-release --yes --cleanup-tag || true
-          gh release create play-release tiny-teacher-${VERSION_CODE}.aab \
-            --target "$GITHUB_SHA" --prerelease \
-            --title "Tiny Teacher for Google Play (version code ${VERSION_CODE})" \
-            --notes "Signed app bundle for Google Play from commit $GITHUB_SHA. Upload the .aab file in Play Console. Do not install it on a phone; use the test build for that."
