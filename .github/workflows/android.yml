@@ -21,6 +21,8 @@ jobs:
       - run: npm ci
       - run: npx cap sync android
       - run: chmod +x android/gradlew
+      - name: Mark this as a test build (shows the test-only unlock button)
+        run: echo 'window.TT_TEST_BUILD = true;' > android/app/src/main/assets/public/test-build.js
       - name: Build test APK
         working-directory: android
         run: ./gradlew assembleDebug || (echo "Retrying after a download error"; sleep 60; ./gradlew assembleDebug --refresh-dependencies)

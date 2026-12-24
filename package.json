@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "description": "Castle School, a family learning game for preschoolers",
-  "scripts": { "sync": "npx cap sync android" },
+  "scripts": {
+    "sync": "npx cap sync android"
+  },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "8.0.2",
     "@capacitor/android": "8.7.1",
     "@capacitor/core": "8.7.1",
-    "@capacitor-community/text-to-speech": "8.0.2"
+    "cordova-plugin-purchase": "^13.20.1"
   },
-  "devDependencies": { "@capacitor/cli": "8.7.1" }
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  }
 }

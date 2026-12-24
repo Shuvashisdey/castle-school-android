@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Tiny Teacher: ABC &amp; 123</title>
+<script src="test-build.js"></script>
 <meta name="claude:search" content="A talking ABC, 123, shapes and colors game for preschoolers, set in a pink princess castle with Santa's sleigh and a castle mouse. The child's own character teaches a baby toy through six touch games. Families make their own teacher and baby toy characters from photos, kept only on the device. Grown-up corner behind a press-and-hold gate, parent voice recordings and a bedtime screen-time timer. Works offline, with no ads and no data collection.">
 <style>
 @font-face{font-family:Andika;font-weight:700;font-display:swap;src:url(fonts/andika-700.woff2) format("woff2")}
@@ -216,6 +217,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .zz{position:absolute;left:calc(50% - 60px);bottom:calc(8vh + clamp(230px,50vmin,420px)/1.7 + 40px);margin:0;color:#fff;font:800 34px "Baloo 2",sans-serif}
 .moon{touch-action:none;-webkit-touch-callout:none;cursor:default;z-index:2;transition:filter 3s linear}.moon.hold{filter:drop-shadow(0 0 22px #fff6c8)}
 .gcheck{position:fixed;inset:0;z-index:60;background:#2a1033cc;display:grid;place-items:center;padding:20px}
+.door{position:relative}.lock{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 0 #0003;animation:none}.lock svg{width:18px;height:18px}.door.lk{filter:saturate(.6)}.strip button.lk{opacity:.4}.ctabs .tl svg{width:14px;height:14px;margin-left:4px;vertical-align:-1px}.unl .sheet p{margin:.5em 0}.unl .btn[disabled]{opacity:.5}
 .gcheck .sheet{max-width:420px;text-align:center}.gcheck h2{margin:.2em 0 .6em}.gopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}.gopts .btn{font-size:26px;padding:14px 0;margin:0}
 .about p{margin:.4em 0}
 .wake{position:absolute;left:50%;top:calc(var(--sat) + 96px);touch-action:none;transform:translateX(-50%);z-index:2;background:#ffffff22;color:#fff;border:2px solid #ffffff88;border-radius:30px;padding:10px 22px;font-size:17px;overflow:hidden;white-space:nowrap}
@@ -805,6 +807,7 @@ function castle(lit) {
 /* ---------- screens ---------- */
 let cur = 'home', greeted = false;
 function show(name) {
+  if (lockedGame(name)) { lockedTap(); return; }
   hush();
   cur = name; lillyStar = false;
   if (name !== 'home') nextPupil();
@@ -841,10 +844,10 @@ function home() {
     { g: 'teach', t: useMedia('doll') && !mediaVid.doll_idle ? '<img class="dimg" src="' + mediaURL.doll_idle + '" alt="">' : dollSVG(), l: 'Teach ' + esc(set.two ? set.doll + ' & ' + set.doll2 : set.doll), c: 'linear-gradient(#ffd45c,#f0a300)' }
   ];
   stage.innerHTML = '<section class="home"><button class="hsleigh" id="hsleigh" aria-label="Santa"><img src="img/santa.webp" alt=""></button><div class="hero">' + av('kid', '', 1) + '<div class="cwrap">' + castle(lit) + av('plum', 'mascot') + '</div>' + (set.two ? '<div class="hbabies">' + av('doll', '', 1) + av('doll2', '', 1) + '</div>' : av('doll', '', 1)) + '</div><div class="doors">' +
-    DOORS.map(d => '<button class="door" data-g="' + d.g + '" style="background:' + d.c + '">' + d.t + '<span>' + d.l + '</span></button>').join('') + '</div></section>';
+    DOORS.map(d => '<button class="door' + (lockedGame(d.g) ? ' lk' : '') + '" data-g="' + d.g + '" style="background:' + d.c + '">' + d.t + '<span>' + d.l + '</span>' + (lockedGame(d.g) ? '<i class="lock">' + LOCKSVG + '</i>' : '') + '</button>').join('') + '</div></section>';
   stage.onclick = e => {
     if (e.target.closest('#hsleigh')) { hush(); sfx.pop(); say(pick(['Hello there, little one! Ho ho ho!', 'Ho ho ho! Come count with me!']), 'santa'); return; }
-    const d = e.target.closest('.door'); if (d) { sfx.tap(4); show(d.dataset.g); return; }
+    const d = e.target.closest('.door'); if (d) { if (lockedGame(d.dataset.g)) { lockedTap(); return; } sfx.tap(4); show(d.dataset.g); return; }
     const a = e.target.closest('.av'); if (a) { cute(a.dataset.who); return; }
     if (e.target.closest('.castle')) { sfx.twinkle(); kv(['p-more-stars'], lit >= 10 ? 'The whole castle is shining!' : (lit === 1 ? 'One window is shining!' : lit + ' windows are shining!') + " Let's earn more stars!"); }
   };
@@ -862,12 +865,13 @@ function home() {
 /* Letter castle: learn each letter */
 let abcSteps = 0;
 function abc() {
+  if (lockedLetter(letterIdx)) letterIdx = 0;
   const draw = () => {
     const Lt = L[letterIdx][0], [word, emo] = curWord(Lt);
     if (letterIdx > LS.get('maxLetter', 0)) LS.set('maxLetter', letterIdx);
     stage.innerHTML = '<section class="game">' + cast() + '<div class="board"><div class="row"><button class="big" id="big" aria-label="Letter ' + Lt + '">' + Lt + '<small>' + Lt.toLowerCase() + '</small></button><button class="pic" id="pic" aria-label="' + word + '">' + emo + '<span>' + word + '</span></button></div>' +
       '<div class="row"><button class="arrow" id="prev" aria-label="Back">' + ARL + '</button><button class="arrow" id="next" aria-label="Next">' + ARR + '</button></div>' +
-      '<div class="strip" id="strip">' + L.map((x, i) => '<button data-i="' + i + '" class="' + (i === letterIdx ? 'on' : '') + '">' + x[0] + '</button>').join('') + '</div></div></section>';
+      '<div class="strip" id="strip">' + L.map((x, i) => '<button data-i="' + i + '" class="' + (i === letterIdx ? 'on' : '') + (lockedLetter(i) ? ' lk' : '') + '">' + x[0] + '</button>').join('') + '</div></div></section>';
     const on = $('#strip .on'); if (on) { const s = $('#strip'); s.scrollLeft = on.offsetLeft - s.clientWidth / 2 + 20; }
     intro();
   };
@@ -877,7 +881,7 @@ function abc() {
     const echo = vpick('doll', [nm + ' is for ' + word + '!', cap(word) + '! I like that one!', 'Yay, ' + word + '!']);
     talk([['kv', sayX(Lt, word) ? [Lk(Lt), Lk(Lt), 'p-x-end', Wk(word)] : [Lk(Lt), Lk(Lt), 'p-is-for', Wk(word)], nm + '. ' + (snd ? nm + ' says ' + snd + '. ' : '') + (sayX(Lt, word) || nm + ' is for ' + word) + '!'], ['doll', echo]]);
   };
-  const go = i => { letterIdx = (i + 26) % 26; LS.set('letter', letterIdx); nextWord(L[letterIdx][0]); sfx.tap(letterIdx % 12); draw(); };
+  const go = i => { i = (i + 26) % 26; if (lockedLetter(i)) { if (letterIdx === 0 && i === 25) i = FREE_LETTERS - 1; else { lockedTap(); return; } } letterIdx = i; LS.set('letter', letterIdx); nextWord(L[letterIdx][0]); sfx.tap(letterIdx % 12); draw(); };
   stage.onclick = e => {
     const t = e.target;
     if (t.closest('#big')) { hush(); sfx.pop(); const Lt = L[letterIdx][0]; talk([['kv', [Lk(Lt)], nameOf(Lt) + '!'], ['doll', nameOf(Lt) + '!']]); return; }
@@ -935,8 +939,8 @@ function find() {
 /* Santa's count: tap to count, then pick the number */
 let countOK = 0;
 function count() {
-  let n, done, thing, phase, tries, mode = LS.get('countMode', 'play'), numIdx = LS.get('numIdx', 0), nSteps = 0, tapped = 0;
-  const tabs = () => '<div class="ctabs"><button id="cplay" class="' + (mode === 'play' ? 'on' : '') + '">Count</button><button id="c20" class="' + (mode === 'twenty' ? 'on' : '') + '">1 to 20</button></div>';
+  let n, done, thing, phase, tries, mode = full ? LS.get('countMode', 'play') : 'play', numIdx = LS.get('numIdx', 0), nSteps = 0, tapped = 0;
+  const tabs = () => '<div class="ctabs"><button id="cplay" class="' + (mode === 'play' ? 'on' : '') + '">Count</button><button id="c20" class="' + (mode === 'twenty' ? 'on' : '') + (full ? '' : ' tl') + '">1 to 20' + (full ? '' : LOCKSVG) + '</button></div>';
   const drawN = () => {
     const k = numIdx + 1, th = THINGS[numIdx % THINGS.length]; tapped = 0;
     stage.innerHTML = '<section class="game">' + cast() + '<div class="board snow">' + tabs() + '<div class="row"><button class="big" id="bign" aria-label="Number ' + k + '">' + k + '</button><div class="dots" id="dots">' +
@@ -964,7 +968,7 @@ function count() {
   stage.onclick = e => {
     const t = e.target;
     if (t.closest('#cplay')) { if (mode !== 'play') { mode = 'play'; LS.set('countMode', mode); hush(); sfx.pop(); round(); } return; }
-    if (t.closest('#c20')) { if (mode !== 'twenty') { mode = 'twenty'; LS.set('countMode', mode); hush(); sfx.pop(); drawN(); } return; }
+    if (t.closest('#c20')) { if (!full) { lockedTap(); return; } if (mode !== 'twenty') { mode = 'twenty'; LS.set('countMode', mode); hush(); sfx.pop(); drawN(); } return; }
     if (mode === 'twenty') {
       if (t.closest('#bign')) { hush(); sfx.pop(); kv([Nk(numIdx + 1)], String(numIdx + 1)); return; }
       const d = t.closest('#dots button');
@@ -1255,7 +1259,7 @@ function pickTeacher(k) {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-teacher]'); if (b) pickTeacher(b.dataset.teacher); });
 function showSetup() {
   startEl.innerHTML = '<div class="sheet"><h2>Welcome to Tiny Teacher</h2><p class="note">For grown-ups. Your child&rsquo;s own character teaches a baby toy their letters, numbers, shapes and colors. Everything stays on this device.</p>' +
-    '<h3>Pick a teacher</h3>' + teacherPick() + '<p class="note">You can also make the teacher look like your child later.</p>' +
+    '<h3>Pick a teacher</h3>' + teacherPick() + '<p class="note">With the full version, you can also make the teacher look like your child.</p>' +
     '<div class="fld"><label>Child\'s name<input id="uKid" autocomplete="off"></label><label>Baby toy\'s name<input id="uDoll" autocomplete="off"></label></div>' +
     '<p><button class="btn" id="uMake">Make our characters</button><button class="btn ghost" id="uSkip">Start with the castle characters</button></p>' +
     '<p class="note">You can change all of this later: press and hold the lock at the top left for 3 seconds, then answer the grown-up question. At bedtime, press and hold the moon the same way to play again.</p></div>';
@@ -1301,6 +1305,102 @@ function grownCheck(ok) {
   document.body.appendChild(box);
 }
 
+/* ---------- free version and one-time unlock ---------- */
+const IAP_ID = 'tiny_teacher_full';
+const FREE_LETTERS = 6;
+const LOCKED_GAMES = ['find', 'colors', 'teach'];
+const FULL_LIST = 'One payment opens all 26 letters, Find the letter, Paint the flag, Teach the baby toys, counting 1 to 20, and your own pictures and recordings.';
+const LOCKSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5" fill="#3a1145"/><path d="M8.2 10V7.4a3.8 3.8 0 0 1 7.6 0V10" fill="none" stroke="#3a1145" stroke-width="2.6"/></svg>';
+let full = !!LS.get('full', false);
+const iap = { ready: false, price: '', msg: '', busy: false, store: null, plat: null };
+const nativeApp = () => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform()); } catch (e) { return false; } };
+const testBuild = () => !!window.TT_TEST_BUILD || !nativeApp();
+const lockedGame = g => !full && LOCKED_GAMES.indexOf(g) >= 0;
+const lockedLetter = i => !full && i >= FREE_LETTERS;
+function setFull(v) {
+  v = !!v; if (full === v) return;
+  full = v; LS.set('full', v);
+  if (cur === 'home' && startEl.hidden) show('home');
+  if (!panel.hidden) renderPanel();
+  refreshUnl();
+}
+function lockedTap() {
+  if (document.querySelector('.gcheck')) return;
+  hush(); sfx.pop();
+  say('Oh! That one is locked. A grown-up can open it.', 'doll');
+  const box = document.createElement('div'); box.className = 'gcheck unl';
+  box.innerHTML = '<div class="sheet"><p class="note">For grown-ups</p><h2>That&rsquo;s in the full version</h2><p>' + FULL_LIST + '</p><p><button class="btn" data-u="go">Grown-ups: unlock</button></p><button class="btn ghost" data-u="x">Back to play</button></div>';
+  box.addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; box.remove(); if (b.dataset.u === 'go') grownCheck(openUnlock); });
+  document.body.appendChild(box);
+}
+function unlockHTML() {
+  const tb = testBuild();
+  if (full) return '<p class="ok">The full version is unlocked on this device. Thank you!</p>' + (tb ? '<p class="note">Test build only: <button class="btn ghost sm" data-testlock>Lock again</button></p>' : '');
+  return '<p>' + FULL_LIST + ' It&rsquo;s a one-time purchase, with no ads and no subscription.</p>' +
+    '<p><button class="btn" data-buy' + (iap.busy ? ' disabled' : '') + '>Unlock for ' + esc(iap.price || '$2.99') + '</button> <button class="btn ghost" data-restore' + (iap.busy ? ' disabled' : '') + '>Restore purchase</button></p>' +
+    (iap.msg ? '<p class="warn">' + esc(iap.msg) + '</p>' : '') +
+    (tb ? '<p class="note">Test build only: <button class="btn ghost sm" data-testunlock>Unlock without paying</button></p>' : '');
+}
+function openUnlock() {
+  hush(); iap.msg = '';
+  const box = document.createElement('div'); box.className = 'gcheck unl';
+  box._draw = () => { box.innerHTML = '<div class="sheet"><p class="note">For grown-ups</p><h2>Unlock Tiny Teacher</h2>' + unlockHTML() + '<button class="btn ghost" data-u="x">' + (full ? 'Back to play' : 'Not now') + '</button></div>'; };
+  box._draw();
+  box.addEventListener('click', e => { if (e.target.closest('[data-u]')) { box.remove(); return; } iapClick(e); });
+  document.body.appendChild(box);
+}
+function refreshUnl() {
+  const u = document.querySelector('.unl'); if (u && u._draw) u._draw();
+  const f = panel.hidden ? null : panel.querySelector('#fullbox'); if (f) f.innerHTML = unlockHTML();
+}
+function thanks() { hush(); confetti(70); sfx.twinkle(); say('Yay! Thank you! Now every door is open!', 'doll'); }
+function iapClick(e) {
+  const t = e.target;
+  if (t.closest('[data-testunlock]')) { setFull(true); refreshUnl(); thanks(); return true; }
+  if (t.closest('[data-testlock]')) { setFull(false); refreshUnl(); return true; }
+  if (t.closest('[data-buy]')) { if (!iap.busy) buyFull(); return true; }
+  if (t.closest('[data-restore]')) { if (!iap.busy) restoreFull(); return true; }
+  return false;
+}
+function storeMissing() {
+  iap.msg = nativeApp() ? 'The store isn\'t ready yet. Check the internet connection and try again.' : 'Purchases work in the Android and iPhone app.';
+  refreshUnl();
+}
+async function buyFull() {
+  const s = iap.store; if (!s || !iap.ready) return storeMissing();
+  const p = s.get(IAP_ID, iap.plat), o = p && p.getOffer && p.getOffer();
+  if (!o) { iap.msg = 'The unlock isn\'t on sale yet. It opens once the app is on Google Play.'; refreshUnl(); return; }
+  iap.busy = true; iap.msg = ''; refreshUnl();
+  try {
+    const err = await o.order();
+    if (err && err.code !== window.CdvPurchase.ErrorCode.PAYMENT_CANCELLED) iap.msg = 'The purchase didn\'t go through. ' + (err.message || '');
+  } catch (x) { iap.msg = 'The purchase didn\'t go through.'; }
+  iap.busy = false; refreshUnl();
+}
+async function restoreFull() {
+  const s = iap.store; if (!s || !iap.ready) return storeMissing();
+  iap.busy = true; iap.msg = ''; refreshUnl();
+  try { await s.restorePurchases(); } catch (x) {}
+  iap.busy = false;
+  if (s.owned(IAP_ID)) { const was = full; setFull(true); if (!was) thanks(); }
+  else iap.msg = 'No earlier purchase was found for the account signed in to this device\'s store.';
+  refreshUnl();
+}
+function initStore() {
+  const C = window.CdvPurchase; if (!C || iap.store) return;
+  const s = C.store, plat = (window.Capacitor && window.Capacitor.getPlatform() === 'ios') ? C.Platform.APPLE_APPSTORE : C.Platform.GOOGLE_PLAY;
+  iap.store = s; iap.plat = plat;
+  s.verbosity = C.LogLevel.WARNING;
+  s.register([{ id: IAP_ID, type: C.ProductType.NON_CONSUMABLE, platform: plat }]);
+  s.when()
+    .productUpdated(p => { if (p.id !== IAP_ID) return; if (p.pricing && p.pricing.price) iap.price = p.pricing.price; if (s.owned(IAP_ID)) setFull(true); refreshUnl(); })
+    .approved(t => { if (t.products.some(x => x.id === IAP_ID)) { const was = full; setFull(true); if (!was) thanks(); } t.finish(); })
+    .receiptUpdated(() => { if (s.owned(IAP_ID)) setFull(true); });
+  s.error(() => {});
+  s.initialize([plat]).then(() => { iap.ready = true; if (s.owned(IAP_ID)) setFull(true); refreshUnl(); }, () => {});
+}
+document.addEventListener('deviceready', initStore, false);
+
 /* ---------- grown-up gate ---------- */
 const gate = $('#gate'); let gt = 0;
 let gHold = false;
@@ -1322,6 +1422,7 @@ const PROMPT = {
 function charBlock(w) {
   const nm = w === 'kid' ? set.kid : w === 'doll2' ? set.doll2 : set.doll;
   const anyOwn = POSES.some(([p]) => own(w + '_' + p)) || !!photos[w];
+  if (!full) return '<div class="charhead">' + av(w) + '</div>' + (w === 'kid' ? '<p class="note">Built-in teacher:</p>' + teacherPick() : '') + '<p class="note">Your own pictures for ' + esc(nm) + ' come with the full version.</p>';
   return '<div class="charhead">' + av(w) + '<p class="note">' + (w === 'kid' ? 'The teacher is your child&rsquo;s own character. It teaches the baby toy in every game.</p></div><p class="note">Built-in teacher:</p>' + teacherPick() + '<div><p class="note">To make the teacher look like your child, use the steps below.' : w === 'doll2' ? 'The second baby takes turns with ' + esc(set.doll) + ' as the learner. Use another doll, teddy or toy.' : 'The baby toy is the one your child teaches. Use a favorite doll, teddy or toy.') + '</p></div>' +
     '<details class="mk"' + (anyOwn ? '' : ' open') + '><summary>Make ' + esc(nm) + ' with your AI app</summary><ol>' +
     '<li>Open ChatGPT or Gemini on your phone and add a clear photo of ' + (w === 'kid' ? 'your child' : 'the toy') + '.</li>' +
@@ -1348,6 +1449,7 @@ function renderPanel() {
   const vsel = (id, first) => native ? '' : '<label>Voice<select id="' + id + '"><option value="">' + first + '</option>' + vs.map(v => '<option>' + esc(v.name) + '</option>').join('') + '</select></label>';
   panel.innerHTML = '<div class="sheet" role="dialog" aria-label="Grown-up corner">' +
     '<h2>Grown-up corner</h2><p class="note">Pictures, recordings and progress stay only on this device. Nothing is uploaded or sent anywhere, and there are no ads.</p>' +
+    '<h3>Full version</h3><div id="fullbox">' + unlockHTML() + '</div>' +
     '<h3>Names</h3><div class="fld"><label>Child\'s name<input id="sKid"></label><label>Baby toy\'s name<input id="sDoll"></label><label>Second baby\'s name<input id="sDoll2"></label><label class="chk"><input type="checkbox" id="sTwo"> Two babies take turns</label></div>' +
     '<h3 id="chars">The teacher: ' + esc(set.kid) + '</h3>' + charBlock('kid') +
     '<h3>The baby toy: ' + esc(set.doll) + '</h3>' + charBlock('doll') +
@@ -1361,16 +1463,16 @@ function renderPanel() {
     '<div class="fld">' + vsel('sDollVoice', 'Same as above') + '<label>' + esc(set.kid) + '\'s voice (higher is younger)<input type="range" id="sKidPitch" min="1" max="1.5" step="0.05"></label><label>' + esc(set.doll) + '\'s voice (higher is tinier)<input type="range" id="sDollPitch" min="1" max="1.9" step="0.05"></label></div>' +
     '<p><button class="btn ghost" id="test">Test voices</button></p>' +
     '<h3>' + esc(set.kid) + '\'s own voice</h3><p class="note">Record your child saying each line with your phone\'s voice recorder, then choose the file here. The recording plays in place of the device voice for that line. Letters and numbers stay in the device voice. Recordings stay on this device.</p>' +
-    clipRows('kid') +
+    (full ? clipRows('kid') : '<p class="note">Recordings come with the full version.</p>') +
     '<h3>' + esc(set.doll) + '\'s recorded lines</h3><p class="note">Record these in a tiny little voice. Your child could even do it. Any line you skip uses the device voice.</p>' +
-    clipRows('doll') +
+    (full ? clipRows('doll') : '<p class="note">Recordings come with the full version.</p>') +
     (clipMsg ? '<p class="warn">' + esc(clipMsg) + '</p>' : '') +
     (hasTTS || native ? '' : '<p class="warn">This device cannot speak. Check that a text-to-speech voice is installed.</p>') +
     '<h3>Progress</h3><p>' + stars + ' stars. Letters reached: A to ' + L[Math.max(LS.get('maxLetter', 0), letterIdx)][0] + '. Counting up to ' + countMax + '. Lessons for ' + esc(set.doll) + ': ' + LS.get('lessons', 0) + '.</p>' +
     '<button class="btn ghost" id="reset">' + (resetArm ? 'Tap again to reset' : 'Reset progress') + '</button>' +
     '<h3>About and privacy</h3><div class="about note">' +
       '<p>Tiny Teacher: ABC &amp; 123, version 1.0.</p>' +
-      '<p>Nothing you put into Tiny Teacher leaves this device. The app has no accounts, ads, purchases, tracking or analytics. Names, photos, recordings, settings and progress are kept only in the app\'s storage on this phone or tablet, and are not sent to us or anyone else. Uninstalling the app deletes them.</p>' +
+      '<p>Nothing you put into Tiny Teacher leaves this device. The app has no accounts, ads, tracking or analytics. The one optional purchase, the full version, is handled by Google Play or the App Store, and the app never sees your payment details. Names, photos, recordings, settings and progress are kept only in the app\'s storage on this phone or tablet, and are not sent to us or anyone else. Uninstalling the app deletes them.</p>' +
       '<p>Photos and recordings come in only when you choose them with your device\'s file picker. The app does not use the camera or microphone. Names you type are spoken by your device\'s own text-to-speech feature.</p>' +
       '<p>The picture prompts are text for you to copy. If you use ChatGPT, Gemini or another service, you do that outside the app under that service\'s terms.</p>' +
       '<p>At bedtime, press and hold the moon for 3 seconds to play again.</p>' +
@@ -1478,6 +1580,7 @@ panel.addEventListener('change', e => {
 });
 panel.addEventListener('click', e => {
   const t = e.target;
+  if (iapClick(e)) return;
   const rm = t.closest('[data-rm]');
   if (rm) { const w = rm.dataset.rm; photos[w] = null; psrc[w] = null; LS.del('photo_' + w); LS.del('psrc_' + w); photoMsg = ''; renderPanel(); return; }
   const cp = t.closest('[data-copy]');
