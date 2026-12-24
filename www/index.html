@@ -988,7 +988,7 @@ function count() {
         if (done === n) {
           phase = 'wait';
           later(() => {
-            talk([['kv', [Nk(n), n === 1 ? 'p-there-is' : 'p-there-are', Nk(n), Wk(plural(n))], n + '! There ' + (n === 1 ? 'is ' : 'are ') + n + ' ' + plural(n) + '!'], ['kv', ['p-find-number', Nk(n)], 'Can you find the number ' + n + '?']])
+            talk([['kv', [n === 1 ? 'p-there-is' : 'p-there-are', Nk(n), Wk(plural(n))], 'There ' + (n === 1 ? 'is ' : 'are ') + n + ' ' + plural(n) + '!'], ['kv', ['p-find-number', Nk(n)], 'Can you find the number ' + n + '?']])
               .then(ok => { if (ok) { phase = 'pick'; showNums(); } });
           }, 700);
         }
@@ -1075,7 +1075,7 @@ function teach() {
       await kv([Nk(i + 1)], String(i + 1));
     }
     if (my !== scene) return;
-    const ok = await talk([['kv', ['p-there-are', Nk(n), Wk(th[1])], 'There are ' + n + ' ' + th[1] + '.'], ['doll', vpick('doll', ['I can count!', 'I learned it!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']]);
+    const ok = await talk([['doll', vpick('doll', ['I can count!', 'I learned it!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']]);
     if (ok) reward();
   };
   stage.onclick = e => {
