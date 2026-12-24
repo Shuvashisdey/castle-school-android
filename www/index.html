@@ -1075,7 +1075,7 @@ function teach() {
       await kv([Nk(i + 1)], String(i + 1));
     }
     if (my !== scene) return;
-    const ok = await talk([['doll', vpick('doll', ['I can count!', 'I learned it!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']]);
+    const ok = await talk([['kv', ['p-there-are', Nk(n), Wk(th[1])], 'There are ' + n + ' ' + th[1] + '.'], ['doll', vpick('doll', ['I can count!', 'I learned it!'])], ['clip', 'm_thanks', 'Thank you ' + set.mom + '!']]);
     if (ok) reward();
   };
   stage.onclick = e => {
