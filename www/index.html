@@ -423,6 +423,7 @@ const vbNorm = s => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g
 function vbLoad(k) { if (VB[k] || VB_ASKED[k]) return; VB_ASKED[k] = true; try { fetch('audio/' + k + '/map.json').then(r => r.ok ? r.json() : null).then(m => { if (m) VB[k] = m; }, () => {}); } catch (e) {} }
 function vbBank(who) {
   if (who === 'santa') return 'santa';
+  if (who === 'plum') return 'lilly';
   if (who === 'kid') { const t = TEACHERS[set.teacher]; return t && set.kid === t.name ? set.teacher : null; }
   if (who === 'doll') return set.doll === DEF.doll ? 'pip' : null;
   if (who === 'doll2') return set.doll2 === DEF.doll2 ? 'bo' : null;
@@ -436,7 +437,7 @@ function vbFiles(text, who) {
   for (const part of text.split(/(?<=[!?]|[^.]\.)\s+/)) { if (!vbNorm(part)) continue; const f = m[vbNorm(part)]; if (!f) return null; out.push('audio/' + k + '/' + f); }
   return out.length ? out : null;
 }
-['lumi', 'milo', 'pip', 'bo', 'santa'].forEach(vbLoad);
+['lumi', 'milo', 'pip', 'bo', 'santa', 'lilly'].forEach(vbLoad);
 function vpick(who, arr) {
   const ws = who === 'doll' ? ['doll', 'doll2'] : [who];
   const ok = arr.filter(t => ws.every(w => !vbBank(w) || vbFiles(t, w)));
@@ -763,13 +764,13 @@ function lillyHop() {
   try { sfx.squeak(); } catch (e) {}
 }
 const LILLY_TIPS = {
-  abc: () => ['Squeak! Tap the arrow for a new letter!', 'Tap the picture, ' + set.kid + '!', 'I love the letter ' + nameOf(L[letterIdx][0]) + '!'],
-  find: () => ['Squeak! Look very carefully!', 'You can find it, ' + set.kid + '!', 'Which one is it? Squeak!'],
-  count: () => ['Squeak! Count with your finger!', 'One, two, three... squeak!', 'Santa needs your help, ' + set.kid + '!'],
-  teach: () => ['Squeak! Help ' + pn() + ' learn!', pn() + ' is learning so much!', 'You are a great teacher, ' + set.kid + '!'],
-  shapes: () => ['Squeak! Shapes are fun!', 'Look at the corners, ' + set.kid + '!', 'Round like my ears! Squeak!'],
-  colors: () => ['Squeak! I love colors!', 'My nose is pink! Squeak!', 'What color is that, ' + set.kid + '?'],
-  home: () => ["Squeak! I'm " + MASCOT + ', the castle mouse!', 'Tap a door to play!', "Let's light up the castle with stars!", 'Squeak squeak! You are so smart, ' + set.kid + '!']
+  abc: () => ['Squeak! Tap the arrow for a new letter!', 'Tap the picture!', 'I love the letter ' + nameOf(L[letterIdx][0]) + '!'],
+  find: () => ['Squeak! Look very carefully!', 'You can find it!', 'Which one is it? Squeak!'],
+  count: () => ['Squeak! Count with your finger!', 'One, two, three... squeak!', 'Santa needs your help!'],
+  teach: () => ['Squeak! Help ' + pn() + ' learn!', pn() + ' is learning so much!', 'You are a great teacher!'],
+  shapes: () => ['Squeak! Shapes are fun!', 'Look at the corners!', 'Round like my ears! Squeak!'],
+  colors: () => ['Squeak! I love colors!', 'My nose is pink! Squeak!', 'What color is that?'],
+  home: () => ["Squeak! I'm " + MASCOT + ', the castle mouse!', 'Tap a door to play!', "Let's light up the castle with stars!", 'Squeak squeak! You are so smart!']
 };
 
 function castle(lit) {
@@ -1226,7 +1227,7 @@ function goodnight(quiet) {
   night.onclick = e => {
     const a = e.target.closest('.av'); if (!a) return;
     if (a.dataset.who === 'doll' || a.dataset.who === 'doll2') say(a.classList.contains('asleep') ? 'Zzz... zzz...' : (a.dataset.who === 'doll2' ? 'Yawn... so sleepy...' : 'Yawn... night night, ' + set.mom + '...'), a.dataset.who, true);
-    else if (a.dataset.who === 'plum') { sfx.squeak(); say('Squeak... night night, ' + set.kid + '...', 'plum'); }
+    else if (a.dataset.who === 'plum') { sfx.squeak(); say('Squeak... night night...', 'plum'); }
     else if (clipURL.night) playClip('night');
     else kv(['p-sweet-dreams'], 'Goodnight, ' + both() + '. Sweet dreams.');
   };
